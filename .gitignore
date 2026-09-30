@@ -1,32 +1,69 @@
-node_modules
-dist
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build and production outputs
+.next/
+out/
+build/
+dist/
+
+# Local environment & secrets
 .env
-.env.*
+.env*.local
+.env.development
+.env.test
+.env.production
 !.env.example
+!compose.env.example
+
+# Runtime CMS storage data and uploads (seeded from storage-seed/)
+storage/data/
+storage/uploads/
+storage/backups/
+storage/_merge-sim/
+!storage/data/.gitkeep
+!storage/uploads/.gitkeep
+petroleu-next/storage/data/
+petroleu-next/storage/uploads/
+petroleu-next/storage/backups/
+petroleu-next/storage/_merge-sim/
+!petroleu-next/storage/data/.gitkeep
+!petroleu-next/storage/uploads/.gitkeep
+
+# IDE and editor settings
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*.sublime-project
+*.sublime-workspace
+
+# Operating System files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Logs and debugging
 *.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 
-# Laravel CMS backend
-backend/vendor
-backend/node_modules
-backend/storage/*.key
-backend/storage/app/public/*
-!backend/storage/app/public/.gitignore
-backend/storage/framework/cache/data/*
-backend/storage/framework/sessions/*
-backend/storage/framework/views/*
-backend/storage/logs/*
-backend/bootstrap/cache/*.php
-!backend/bootstrap/cache/.gitignore
-backend/database/*.sqlite
-backend/database/*.sqlite-journal
-backend/.env
-backend/public/storage
+# TypeScript build info
+*.tsbuildinfo
+next-env.d.ts
 
-# Node CMS API
-server/node_modules
-server/uploads/*
-!server/uploads/.gitkeep
-server/.env
+# Temporary scripts & branch artifacts
+temp_*.bat
+temp_*.sh
 branch_structure.json
-temp_auto_push.bat
-temp_interactive_push.bat
