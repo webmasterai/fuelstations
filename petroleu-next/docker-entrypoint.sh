@@ -1,5 +1,12 @@
 #!/bin/sh
 set -e
+
+# If running as root, fix storage volume permissions and step down to non-root node user
+if [ "$(id -u)" = "0" ]; then
+  chown -R node:node /app/storage 2>/dev/null || true
+  exec su -s /bin/sh node "$0" "$@"
+fi
+
 # Seed JSON when data dir is empty, or when CMS_FORCE_RESEED=true (never overwrite users.json).
 # Optional ONE-SHOT additive merge from storage-seed (never replaces existing rows; never touches users/inquiries).
 DATA_DIR="${CMS_DATA_DIR:-/app/storage/data}"

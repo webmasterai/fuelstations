@@ -20,6 +20,12 @@ export async function ensureDefaultAdmin(): Promise<{
   const password = process.env.CMS_ADMIN_PASSWORD || 'PetroleuAdmin123!'
   const name = process.env.CMS_ADMIN_NAME || 'CMS Admin'
 
+  if (process.env.NODE_ENV === 'production' && password === 'PetroleuAdmin123!') {
+    console.warn(
+      '[SECURITY WARNING] Bootstrap admin is using the default password in production! Please set CMS_ADMIN_PASSWORD in environment variables immediately.',
+    )
+  }
+
   if (password.length < 8) {
     return { created: false, reason: 'CMS_ADMIN_PASSWORD too short' }
   }

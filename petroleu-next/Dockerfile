@@ -56,7 +56,10 @@ COPY --from=build /app/scripts/cleanup-pk-header-nav.mjs /app/scripts/cleanup-pk
 COPY --from=build /app/scripts/migrate-production-home-media.mjs /app/scripts/migrate-production-home-media.mjs
 COPY --from=build /app/scripts/fixtures/production-home-media/ /app/scripts/fixtures/production-home-media/
 COPY docker-entrypoint.sh /app/docker-entrypoint.sh
-RUN chmod +x /app/docker-entrypoint.sh
+RUN chmod +x /app/docker-entrypoint.sh \
+  && chown -R node:node /app
+
+USER node
 
 EXPOSE 3000
 ENTRYPOINT ["/app/docker-entrypoint.sh"]

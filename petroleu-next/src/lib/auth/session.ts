@@ -17,9 +17,22 @@ export type CmsUser = {
 const COOKIE = 'petroleu_cms_session'
 const CMS_ROLES = ['super_admin', 'administrator', 'editor', 'translator', 'viewer', 'cms_admin']
 
+const INSECURE_FALLBACKS = [
+  'dev-only-change-me-petroleu-cms',
+  'change-me-to-a-long-random-secret',
+]
+
 function secretKey() {
-  const s = process.env.CMS_AUTH_SECRET || process.env.AUTH_SECRET || 'dev-only-change-me-petroleu-cms'
-  return new TextEncoder().encode(s)
+  const s = (process.env.CMS_AUTH_SECRET || process.env.AUTH_SECRET || '').trim()
+  if (process.env.NODE_ENV === 'production') {
+    if (!s || INSECURE_FALLBACKS.includes(s) || s.length < 32) {
+      throw new Error(
+        '[SECURITY ERROR] Missing or insecure CMS_AUTH_SECRET in production. Set a random secret of at least 32 characters in environment variables.',
+      )
+    }
+    return new TextEncoder().encode(s)
+  }
+  return new TextEncoder().encode(s || 'dev-only-change-me-petroleu-cms')
 }
 
 export function normalizeRole(role?: string | null) {
