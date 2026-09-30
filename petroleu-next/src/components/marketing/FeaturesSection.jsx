@@ -3,11 +3,12 @@ import { websiteContent } from '../../content/websiteContent'
 import { useMarketLocale } from '../../context/MarketLocaleContext'
 import { useSectionHeading } from '../../hooks/useSectionHeading'
 import { useCmsList } from '../../hooks/useCmsList'
+import { resolveFeatureImageAlt, resolveFeatureImageUrl } from '../../utils/featureImage'
 
 /**
  * Feature cards grid.
  * - Home: pageSlug="home" (default), optional PK hardcoded fallback only on request error
- * - Features page: pageSlug="features", no hardcoded restore when CMS is empty
+ * - Features page: pageSlug="features" for heading; cardsPageSlug="home" reuses CMS-bound Home cards
  * - Caller may pass `items` to render a preloaded list (skips fetch)
  */
 export function FeaturesSection({
@@ -17,18 +18,21 @@ export function FeaturesSection({
   subheading,
   items: itemsProp,
   pageSlug = 'home',
+  /** Which CMS page_slug to load feature:card rows from (defaults to pageSlug). */
+  cardsPageSlug,
   allowHardcodedFallback = pageSlug === 'home',
 } = {}) {
   const { market } = useMarketLocale()
+  const cardsSlug = cardsPageSlug || pageSlug
   const shouldFetch = itemsProp === undefined
   const { items: cmsFeatures, fromCms, isError } = useCmsList(
-    ['features', pageSlug, 'card'],
+    ['features', cardsSlug, 'card'],
     '/features',
     {
       enabled: shouldFetch,
       fallback:
         allowHardcodedFallback && market === 'pk' ? websiteContent.features : [],
-      config: { params: { page: pageSlug, type: 'card' } },
+      config: { params: { page: cardsSlug, type: 'card' } },
     },
   )
   const heading = useSectionHeading(
@@ -81,16 +85,18 @@ export function FeaturesSection({
 
         <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((feature, index) => {
+            const imageUrl = resolveFeatureImageUrl(feature)
+            const imageAlt = resolveFeatureImageAlt(feature)
             return (
               <div
                 key={feature.id || feature.title || index}
                 className="group rounded-2xl border border-border bg-card p-6 transition-all hover:border-primary/50 hover:shadow-lg"
               >
                 <div className="mb-4 flex items-start justify-between gap-3">
-                  {feature.image_url || feature.imageUrl ? (
+                  {imageUrl ? (
                     <img
-                      src={feature.image_url || feature.imageUrl}
-                      alt={feature.image_alt || feature.imageAlt || feature.title || ''}
+                      src={imageUrl}
+                      alt={imageAlt}
                       className="h-[75px] w-[115px] shrink-0 rounded-lg object-cover border border-border bg-[#faf6f1]"
                     />
                   ) : (

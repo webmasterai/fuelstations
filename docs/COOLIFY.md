@@ -1,103 +1,56 @@
-# Coolify deployment — domain-agnostic
+# Coolify deployment — Petroleu Next.js (JSON CMS)
 
-This repository is a **standalone marketing website + its own Laravel CMS**.
-It is **not** the original Petroleu product deployment and must not call that product’s APIs.
-
-Configure all public hostnames in Coolify. Do not hardcode production domains in Docker/CORS.
+Production site is **`petroleu-next`** (Next.js standalone + JSON CMS on port 3000).
+Do **not** use the repository-root `Dockerfile` (legacy Vite → nginx on port 80) for petroleu.com.
 
 ## Architecture
 
 ```text
 Browser
    │
-   ├─ https://<NEW-WEBSITE-DOMAIN>     → Frontend resource (React/Vite → nginx :80)
-   │                                         VITE_CMS_API_BASE_URL baked at build
-   │
-   └─ https://<NEW-CMS-DOMAIN>         → CMS backend resource (Laravel :8000)
-                                              APP_URL / FRONTEND_URL / CORS_*
-                                              │
-                                              ▼
-                                         MySQL (Coolify)
-                                              │
-                                         Volume: /var/www/html/storage/app/public
+   └─ https://petroleu.com  → Coolify resource (petroleu-next Dockerfile → node :3000)
+                                    Traefik → container :3000
+                                    Volume: /app/storage only
+                                    Must include /app/.next/static + /app/public
 ```
-
-CMS login (production):
-
-`POST https://<NEW-CMS-DOMAIN>/api/cms/admin/login`
-
-Never post login to the **website** domain (`https://<NEW-WEBSITE-DOMAIN>/api/...`) — that caused HTTP 405 on static hosting.
 
 ---
 
-## Coolify resource A — Frontend (marketing site)
+## Coolify resource — Website (Next.js)
 
 | Setting | Value |
 |---------|--------|
-| Role | Public marketing + CMS admin UI |
-| Base Directory | `/` (repository root) |
+| Role | Public marketing + `/admin` CMS |
+| Base Directory | `petroleu-next` |
 | Build Pack | Dockerfile |
+| Dockerfile | `Dockerfile` |
+| Port | `3000` |
+| Domain | `https://petroleu.com` (+ www if needed) |
+| Persistent storage | `/app/storage` **only** |
+
+**Do not** mount `/app` or `/app/.next` — that removes `/_next/static/*` CSS/JS and the site renders as plain HTML.
+
+**Build-time args (optional):**
+
+```text
+NEXT_PUBLIC_SITE_URL=https://petroleu.com
+NEXT_PUBLIC_PMS_APP_URL=https://app.petroleu.com
+```
+
+**Runtime env:** see `petroleu-next/README.md` (`CMS_AUTH_SECRET`, `CMS_COOKIE_SECURE`, etc.).
+
+Compose equivalent: repo-root `docker-compose.yml` (`context: ./petroleu-next`).
+
+---
+
+## Legacy (do not use for petroleu.com)
+
+| Setting | Value |
+|---------|--------|
+| Base Directory | `/` (repository root) |
 | Dockerfile | `Dockerfile` |
 | Port | `80` |
-| Domain | `https://<NEW-WEBSITE-DOMAIN>` |
-
-**Build-time variable (required — only CMS URL the frontend needs):**
-
-```text
-VITE_CMS_API_BASE_URL=https://<CMS-BACKEND-DOMAIN>/api/cms
-```
-
-Must be an absolute `http://` or `https://` URL. No hardcoded domain in the repo. Changing it requires a **frontend rebuild**.
-
-Do not reverse-proxy `/api` on this resource. Local Vite still proxies `/api` → `127.0.0.1:8001` for development only.
-
----
-
-## Coolify resource B — CMS backend (Laravel)
-
-| Setting | Value |
-|---------|--------|
-| Role | CMS API + media for **this** website only |
-| Base Directory | `/backend` |
-| Build Pack | Dockerfile |
-| Dockerfile | `Dockerfile` |
-| Port | `8000` |
-| Domain | `https://<NEW-CMS-DOMAIN>` |
-| Healthcheck | `GET /api/health` or `GET /up` |
-
-### Runtime environment variables
-
-```text
-APP_NAME=Website CMS
-APP_ENV=production
-APP_DEBUG=false
-APP_KEY=base64:PASTE_STABLE_KEY_HERE
-APP_URL=https://<NEW-CMS-DOMAIN>
-
-FRONTEND_URL=https://<NEW-WEBSITE-DOMAIN>
-CORS_ALLOWED_ORIGINS=
-# Optional extras, comma-separated, e.g. https://www.<NEW-WEBSITE-DOMAIN>
-
-DB_CONNECTION=mysql
-DB_HOST=<Coolify MySQL internal hostname>
-DB_PORT=3306
-DB_DATABASE=<database name>
-DB_USERNAME=<username>
-DB_PASSWORD=<password>
-
-FILESYSTEM_DISK=public
-SESSION_DRIVER=database
-CACHE_STORE=database
-QUEUE_CONNECTION=database
-LOG_CHANNEL=stack
-LOG_LEVEL=error
-
-SANCTUM_STATEFUL_DOMAINS=<NEW-WEBSITE-DOMAIN>,www.<NEW-WEBSITE-DOMAIN>
-```
-
-Generate `APP_KEY` once and keep it stable. Do not regenerate on every deploy.
-
-CORS allows only `FRONTEND_URL` plus any entries in `CORS_ALLOWED_ORIGINS`.
+| Notes | Old Vite SPA + separate Laravel CMS — superseded by `petroleu-next` |
 
 ### Persistent storage (CMS media)
 

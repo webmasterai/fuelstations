@@ -20,6 +20,7 @@ import { FeaturesSection } from '../../components/marketing/FeaturesSection'
 import { CtaSection } from '../../components/marketing/CtaSection'
 import { useCmsQuery } from '../../hooks/useCmsQuery'
 import { useCmsList } from '../../hooks/useCmsList'
+import { resolveFeatureImageUrl } from '../../utils/featureImage'
 
 const iconMap = {
   BarChart3,
@@ -65,7 +66,12 @@ export default function FeaturesMarketingPage() {
       <MarketingPageJsonLd path="/features" />
       <SiteHeader />
       <main className="flex-1">
-        <FeaturesSection pageSlug="features" allowHardcodedFallback={false} />
+        {/* Heading: page_slug=features. Cards: same CMS-bound Home feature:card rows as Home. */}
+        <FeaturesSection
+          pageSlug="features"
+          cardsPageSlug="home"
+          allowHardcodedFallback={false}
+        />
 
         {detailedFeatures.length > 0 && (
           <section className="bg-muted/30 py-20">
@@ -86,10 +92,10 @@ export default function FeaturesMarketingPage() {
                     </p>
                   </div>
                   <div className="overflow-hidden rounded-2xl border border-border bg-card p-3 shadow-lg">
-                    {item.image_url || item.image ? (
+                    {resolveFeatureImageUrl(item) ? (
                       <img
-                        src={item.image_url || item.image}
-                        alt={item.title}
+                        src={resolveFeatureImageUrl(item)}
+                        alt={item.image_alt || item.title || ''}
                         className="w-full rounded-lg"
                       />
                     ) : (

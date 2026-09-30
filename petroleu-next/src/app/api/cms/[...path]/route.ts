@@ -50,12 +50,66 @@ type Section = {
   data?: Record<string, unknown>
   image_url?: string
   image_alt?: string
+  image_media_id?: number | string | null
   link_label?: string
   link_url?: string
   sort_order?: number
   status?: string
   is_enabled?: boolean
   is_shared?: boolean
+}
+
+type MediaRow = {
+  id: number
+  url?: string
+  alt_text?: string
+  source_key?: string
+  key?: string
+  filename?: string
+}
+
+function asNonEmptyString(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const trimmed = value.trim()
+  return trimmed ? trimmed : null
+}
+
+/** Resolve a usable public image URL from section columns, data blob, or Media Library. */
+function resolveSectionImageUrl(
+  s: Section,
+  mediaById?: Map<number, MediaRow>,
+  mediaByKey?: Map<string, MediaRow>,
+): string | null {
+  const data = (s.data && typeof s.data === 'object' && !Array.isArray(s.data) ? s.data : {}) as Record<
+    string,
+    unknown
+  >
+  const direct =
+    asNonEmptyString(s.image_url) ||
+    asNonEmptyString(data.image_url) ||
+    asNonEmptyString(data.imageUrl) ||
+    asNonEmptyString(data.image) ||
+    asNonEmptyString(data.thumbnail) ||
+    asNonEmptyString(data.mediaUrl) ||
+    asNonEmptyString(data.dashboard_image_url) ||
+    asNonEmptyString(data.dashboardImageUrl)
+  if (direct) return direct
+
+  const mediaIdRaw = s.image_media_id ?? data.image_media_id
+  const mediaId = mediaIdRaw != null && mediaIdRaw !== '' ? Number(mediaIdRaw) : NaN
+  if (Number.isFinite(mediaId) && mediaById?.has(mediaId)) {
+    return asNonEmptyString(mediaById.get(mediaId)?.url)
+  }
+
+  const mediaKey =
+    asNonEmptyString(data.image_media_key) ||
+    asNonEmptyString(data.media_key) ||
+    asNonEmptyString(data.source_key)
+  if (mediaKey && mediaByKey?.has(mediaKey)) {
+    return asNonEmptyString(mediaByKey.get(mediaKey)?.url)
+  }
+
+  return null
 }
 
 function ctx(req: NextRequest) {
@@ -73,7 +127,11 @@ function fallbackChain(market: string, locale: string) {
   ]
 }
 
-function sectionData(s: Section) {
+function sectionData(
+  s: Section,
+  mediaById?: Map<number, MediaRow>,
+  mediaByKey?: Map<string, MediaRow>,
+) {
   const data = (s.data && typeof s.data === 'object' && !Array.isArray(s.data) ? s.data : {}) as Record<
     string,
     unknown
@@ -89,11 +147,8 @@ function sectionData(s: Section) {
     (typeof data.secondary_button === 'string' && data.secondary_button) ||
     (typeof data.secondaryButton === 'string' && data.secondaryButton) ||
     null
-  const imageUrl =
-    s.image_url ||
-    (typeof data.dashboard_image_url === 'string' ? data.dashboard_image_url : null) ||
-    (typeof data.dashboardImageUrl === 'string' ? data.dashboardImageUrl : null) ||
-    null
+  const imageUrl = resolveSectionImageUrl(s, mediaById, mediaByKey)
+  const imageMediaId = s.image_media_id ?? data.image_media_id ?? null
 
   let title = s.title
   let description = s.description
@@ -145,8 +200,11 @@ function sectionData(s: Section) {
     subheading: description ?? null,
     content: isEditorialPlaceholderText(s.content) ? null : s.content,
     image_url: imageUrl,
+    imageUrl: imageUrl,
+    image: imageUrl,
     dashboard_image_url: imageUrl,
-    image_alt: s.image_alt,
+    image_alt: s.image_alt || (typeof data.image_alt === 'string' ? data.image_alt : null),
+    image_media_id: imageMediaId,
     link_label: primary,
     link_url: s.link_url || (typeof data.cta_link === 'string' ? data.cta_link : null) || null,
     sort_order: s.sort_order,
@@ -158,6 +216,64 @@ function sectionData(s: Section) {
     primaryButton: primary,
     secondary_button: secondary,
     secondaryButton: secondary,
+  })
+}
+
+async function loadMediaIndexes() {
+  const rows = await findAll<MediaRow>('media')
+  const mediaById = new Map<number, MediaRow>()
+  const mediaByKey = new Map<string, MediaRow>()
+  for (const row of rows) {
+    if (row?.id != null) mediaById.set(Number(row.id), row)
+    const key = asNonEmptyString(row.source_key) || asNonEmptyString(row.key)
+    if (key) mediaByKey.set(key, row)
+  }
+  return { mediaById, mediaByKey }
+}
+
+function hasImageUrl(item: Record<string, unknown> | null | undefined) {
+  if (!item) return false
+  return Boolean(
+    asNonEmptyString(item.image_url) ||
+      asNonEmptyString(item.imageUrl) ||
+      asNonEmptyString(item.image),
+  )
+}
+
+/** Fill missing feature-card images from the bound Home cards (same CMS Features editor). */
+function enrichFeatureCardsFromHome(
+  pageItems: Record<string, unknown>[],
+  homeItems: Record<string, unknown>[],
+) {
+  if (!pageItems.length || !homeItems.length) return pageItems
+  const byTitle = new Map<string, Record<string, unknown>>()
+  const bySort = new Map<number, Record<string, unknown>>()
+  for (const home of homeItems) {
+    const title = asNonEmptyString(home.title)
+    if (title) byTitle.set(title.toLowerCase(), home)
+    const sort = Number(home.sort_order)
+    if (Number.isFinite(sort)) bySort.set(sort, home)
+  }
+  return pageItems.map((item) => {
+    if (hasImageUrl(item)) return item
+    const title = asNonEmptyString(item.title)
+    const sort = Number(item.sort_order)
+    const donor =
+      (title && byTitle.get(title.toLowerCase())) ||
+      (Number.isFinite(sort) ? bySort.get(sort) : undefined)
+    if (!donor || !hasImageUrl(donor)) return item
+    const imageUrl =
+      asNonEmptyString(donor.image_url) ||
+      asNonEmptyString(donor.imageUrl) ||
+      asNonEmptyString(donor.image)
+    return {
+      ...item,
+      image_url: imageUrl,
+      imageUrl,
+      image: imageUrl,
+      image_alt: item.image_alt || donor.image_alt || null,
+      image_media_id: item.image_media_id ?? donor.image_media_id ?? null,
+    }
   })
 }
 
@@ -236,6 +352,7 @@ async function listTestimonials(market: string, locale: string) {
 
 async function listSections(market: string, locale: string, pageSlug: string, sectionKey: string) {
   const all = await findAll<Section>('sections')
+  const { mediaById, mediaByKey } = await loadMediaIndexes()
   const batch = all
     .filter(
       (s) =>
@@ -247,12 +364,13 @@ async function listSections(market: string, locale: string, pageSlug: string, se
         s.is_enabled !== false,
     )
     .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
-  return batch.map(sectionData)
+  return batch.map((s) => sectionData(s, mediaById, mediaByKey))
 }
 
 /** All published sections for a page (any section_key), ordered by sort_order. */
 async function listPageSections(market: string, locale: string, pageSlug: string) {
   const all = await findAll<Section>('sections')
+  const { mediaById, mediaByKey } = await loadMediaIndexes()
   const batch = all
     .filter(
       (s) =>
@@ -264,7 +382,7 @@ async function listPageSections(market: string, locale: string, pageSlug: string
     )
     .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
   return batch.map((s) => ({
-    ...sectionData(s),
+    ...sectionData(s, mediaById, mediaByKey),
     section_key: s.section_key,
     page_slug: s.page_slug,
   }))
@@ -302,7 +420,22 @@ export async function GET(
   if (join === 'features') {
     const page = req.nextUrl.searchParams.get('page') || 'home'
     const type = req.nextUrl.searchParams.get('type') || 'card'
-    return ok(await listSections(market, locale, page, `feature:${type}`))
+    const items = await listSections(market, locale, page, `feature:${type}`)
+    // CMS Sections → Features edits home cards; /features may have a duplicate page_slug=features set.
+    // If those rows lack image_url, fill from the bound Home feature cards (no content mutation).
+    if (page === 'features' && type === 'card') {
+      const missing = items.filter((item) => !hasImageUrl(item as Record<string, unknown>)).length
+      if (missing > 0) {
+        const homeCards = await listSections(market, locale, 'home', 'feature:card')
+        return ok(
+          enrichFeatureCardsFromHome(
+            items as Record<string, unknown>[],
+            homeCards as Record<string, unknown>[],
+          ),
+        )
+      }
+    }
+    return ok(items)
   }
   if (join === 'logos') return ok(await listSections(market, locale, 'home', 'logo'))
   if (join === 'testimonials') return ok(await listTestimonials(market, locale))
@@ -612,9 +745,10 @@ export async function GET(
       const rows = await findAll<Section>('sections')
       const row = rows.find((r) => String(r.id) === String(parts[2]))
       if (!row) return fail('Not found', 404)
+      const { mediaById, mediaByKey } = await loadMediaIndexes()
       return ok({
         ...row,
-        public_payload: sectionData(row),
+        public_payload: sectionData(row, mediaById, mediaByKey),
         note:
           row.status === 'published' && row.is_enabled !== false
             ? 'This row is live on the public API for its market/locale.'

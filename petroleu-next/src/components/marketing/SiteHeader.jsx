@@ -7,7 +7,7 @@ import { pmsAppHref } from '../../config/pmsApp'
 import { useCmsQuery } from '../../hooks/useCmsQuery'
 import { useMarketLocale } from '../../context/MarketLocaleContext'
 import { marketPath } from '../../utils/marketPath'
-import { useUiCopy } from '../../hooks/useUiCopy'
+import { unwrapSectionData } from '../../utils/unwrapSectionData'
 
 /**
  * Smart link that scrolls to a hash on the same page or navigates first
@@ -74,19 +74,27 @@ function mapCmsNav(cmsRows, routePrefix, { withIcons = false } = {}) {
     .filter((n) => n.name)
 }
 
+function resolveCtaHref(rawUrl, fallbackPmsPath, routePrefix) {
+  const url = String(rawUrl || '').trim()
+  if (!url) return pmsAppHref(fallbackPmsPath)
+  if (/^(https?:|mailto:|tel:)/i.test(url)) return url
+  if (url.startsWith('/')) return marketPath(url, routePrefix)
+  return url
+}
+
 export function SiteHeader() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [resourcesOpen, setResourcesOpen] = useState(false)
   const resourcesRef = useRef(null)
   const { pathname } = useLocation()
   const { routePrefix } = useMarketLocale()
-  const { copy } = useUiCopy()
   const { data: headerNav, isSuccess: headerOk } = useCmsQuery(['nav', 'header'], '/navigation', {
     config: { params: { location: 'header' } },
   })
   const { data: megaNav, isSuccess: megaOk } = useCmsQuery(['nav', 'mega'], '/navigation', {
     config: { params: { location: 'mega' } },
   })
+  const { data: layoutHeader } = useCmsQuery(['layout', 'header'], '/layout/header')
 
   useEffect(() => {
     function onClick(e) {
@@ -98,7 +106,6 @@ export function SiteHeader() {
     return () => document.removeEventListener('mousedown', onClick)
   }, [])
 
-  // CMS only — never invent menu items from hardcoded defaults
   const navItems = useMemo(() => {
     if (!headerOk || !Array.isArray(headerNav)) return []
     return mapCmsNav(headerNav, routePrefix)
@@ -109,23 +116,30 @@ export function SiteHeader() {
     return mapCmsNav(megaNav, routePrefix, { withIcons: true })
   }, [megaNav, megaOk, routePrefix])
 
-  const resourcesLabel = copy.resources || 'Resources'
-  const loginLabel = copy.login || 'Login'
-  const demoLabel = copy.see_demo || 'See it in Action'
-  const trialLabel = copy.start_trial || 'Start Free Trial'
+  const hd = unwrapSectionData(layoutHeader)
 
-  const { data: layoutHeader } = useCmsQuery(['layout', 'header'], '/layout/header')
-  const logoUrl = layoutHeader?.image_url || '/petroleu-logo.png'
+  const resourcesLabel = hd.resources_label || null
+  const loginLabel = hd.login_label || null
+  const demoLabel = hd.cta_enabled === false ? null : hd.cta_label || null
+  const trialLabel = hd.trial_label || null
+
+  const loginHref = resolveCtaHref(hd.login_url, '/login', routePrefix)
+  const demoHref = resolveCtaHref(hd.cta_url, '/demo', routePrefix)
+  const trialHref = (() => {
+    const raw = String(hd.trial_url || '/contact').trim()
+    if (/^(https?:|mailto:|tel:)/i.test(raw)) return raw
+    return marketPath(raw.startsWith('/') ? raw : `/${raw}`, routePrefix)
+  })()
+
+  const logoUrl = layoutHeader?.image_url || '/media/petroleu-logo.png'
   const logoAlt =
-    layoutHeader?.image_alt || layoutHeader?.title || layoutHeader?.data?.brand_name || 'Petroleu'
-  const brandAria =
-    layoutHeader?.title || layoutHeader?.data?.brand_name || 'Petroleu'
+    layoutHeader?.image_alt || layoutHeader?.title || hd.brand_name || 'Petroleu'
+  const brandAria = layoutHeader?.title || hd.brand_name || 'Petroleu'
 
   return (
     <header className="sticky top-0 z-40">
       <ContactTopBar />
       <div className="border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80">
-        {/* min-h (not fixed clip) so wrapped Dari/Pashto labels never get cut off */}
         <div className="container mx-auto flex max-w-7xl min-h-16 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 lg:flex-nowrap lg:py-0">
           <Link
             to={marketPath('/', routePrefix)}
@@ -135,7 +149,6 @@ export function SiteHeader() {
             <img src={logoUrl} alt={logoAlt} className="h-8 w-auto object-contain" />
           </Link>
 
-          {/* Desktop nav: no overflow-hidden / overflow-x-auto — all CMS items stay visible */}
           <nav className="hidden min-w-0 flex-1 flex-wrap items-center justify-center gap-x-0.5 gap-y-1 lg:flex xl:gap-x-1">
             {navItems.map((item, idx) => {
               const isHash = item.href.includes('#')
@@ -199,7 +212,7 @@ export function SiteHeader() {
           <div className="ms-auto flex shrink-0 items-center gap-2 lg:ms-0">
             {loginLabel ? (
               <a
-                href={pmsAppHref('/login')}
+                href={loginHref}
                 className="hidden items-center gap-1.5 rounded-md border border-border bg-card px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted md:inline-flex"
               >
                 <LayoutDashboard className="h-4 w-4" />
@@ -208,7 +221,7 @@ export function SiteHeader() {
             ) : null}
             {demoLabel ? (
               <a
-                href={pmsAppHref('/demo')}
+                href={demoHref}
                 className="hidden items-center gap-1.5 rounded-md bg-[#25D366] px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-[#1ebe5d] md:inline-flex"
               >
                 <PlayCircle className="h-4 w-4" />
@@ -227,7 +240,6 @@ export function SiteHeader() {
           </div>
         </div>
 
-        {/* Mobile menu — separate from desktop nav */}
         {mobileMenuOpen && (
           <div className="border-t border-border bg-card lg:hidden">
             <div className="container mx-auto max-w-7xl space-y-1 px-4 py-4">
@@ -263,7 +275,7 @@ export function SiteHeader() {
               <div className="space-y-2 border-t border-border pt-3">
                 {loginLabel ? (
                   <a
-                    href={pmsAppHref('/login')}
+                    href={loginHref}
                     onClick={() => setMobileMenuOpen(false)}
                     className="flex w-full items-center justify-center gap-1.5 rounded-md border border-border bg-card px-3 py-2 text-sm font-medium text-foreground"
                   >
@@ -273,7 +285,7 @@ export function SiteHeader() {
                 ) : null}
                 {demoLabel ? (
                   <a
-                    href={pmsAppHref('/demo')}
+                    href={demoHref}
                     onClick={() => setMobileMenuOpen(false)}
                     className="flex w-full items-center justify-center gap-1.5 rounded-md bg-[#25D366] px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-[#1ebe5d]"
                   >
@@ -282,12 +294,15 @@ export function SiteHeader() {
                   </a>
                 ) : null}
                 {trialLabel ? (
-                  <Link
-                    to={marketPath('/contact', routePrefix)}
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    <MButton className="w-full">{trialLabel}</MButton>
-                  </Link>
+                  /^(https?:|mailto:|tel:)/i.test(String(hd.trial_url || '')) ? (
+                    <a href={trialHref} onClick={() => setMobileMenuOpen(false)}>
+                      <MButton className="w-full">{trialLabel}</MButton>
+                    </a>
+                  ) : (
+                    <Link to={trialHref} onClick={() => setMobileMenuOpen(false)}>
+                      <MButton className="w-full">{trialLabel}</MButton>
+                    </Link>
+                  )
                 ) : null}
               </div>
             </div>

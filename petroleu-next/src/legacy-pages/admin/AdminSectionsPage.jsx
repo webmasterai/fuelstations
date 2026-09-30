@@ -10,6 +10,19 @@ import {
   keysForSectionDef,
   isCityPageSlug,
 } from '../../lib/cms/homeSections'
+import {
+  LAYOUT_LOGO_URL,
+  LAYOUT_LOGO_ALT,
+  defaultHeaderData,
+  defaultFooterData,
+  defaultFooterDescription,
+  defaultHeaderTitle,
+  defaultFooterTitle,
+} from '../../lib/cms/layoutChromeDefaults'
+import {
+  resolveEffectiveHeader,
+  resolveEffectiveFooter,
+} from '../../lib/cms/resolveLayoutChromeEffective'
 import AdminHomeSectionEditor from './AdminHomeSectionEditor'
 
 function asList(res) {
@@ -59,6 +72,7 @@ export default function AdminSectionsPage() {
   const showAdvancedJson = searchParams?.get('advanced') === '1'
 
   const [rawRows, setRawRows] = useState([])
+  const [settingsMap, setSettingsMap] = useState({})
   const [statusFilter, setStatusFilter] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -77,7 +91,10 @@ export default function AdminSectionsPage() {
       const params = {}
       if (effectiveMarket) params.market = effectiveMarket
       if (effectiveLocale) params.locale = effectiveLocale
-      const res = await adminGet('/sections', { params })
+      const [res, settingsRes] = await Promise.all([
+        adminGet('/sections', { params }),
+        adminGet('/settings', { params }).catch(() => null),
+      ])
       const all = asList(res).filter((r) => !isCityPageSlug(r.page_slug))
       const scoped = all.filter(
         (r) =>
@@ -86,6 +103,17 @@ export default function AdminSectionsPage() {
           EXTRA_SECTION_PAGE_SLUGS.includes(String(r.page_slug || '')),
       )
       setRawRows(scoped)
+
+      // Flatten settings for hydrate (object map or array of {key,value})
+      const sm = {}
+      if (settingsRes && typeof settingsRes === 'object' && !Array.isArray(settingsRes)) {
+        Object.assign(sm, settingsRes)
+      } else {
+        for (const row of asList(settingsRes)) {
+          if (row?.key != null) sm[row.key] = row.value
+        }
+      }
+      setSettingsMap(sm)
     } catch (err) {
       setError(err?.response?.data?.message || err?.message || 'Failed to load sections')
     } finally {
@@ -140,36 +168,24 @@ export default function AdminSectionsPage() {
     ) {
       try {
         const key = def.primaryKey
+        const isHeader = key === 'header'
         await adminPost('/sections', {
           market_code: market,
           locale_code: locale,
           page_slug: 'layout',
           section_key: key,
-          title: 'Petroleu',
-          description:
-            key === 'footer'
-              ? 'Petrol pump management software for fuel inventory, sales, credit, and daily closing.'
-              : null,
-          image_url: '/petroleu-logo.png',
-          image_alt: 'Petroleu',
+          title: isHeader
+            ? defaultHeaderTitle(market, locale)
+            : defaultFooterTitle(market, locale),
+          description: isHeader ? null : defaultFooterDescription(market, locale),
+          image_url: LAYOUT_LOGO_URL,
+          image_alt: LAYOUT_LOGO_ALT,
           status: 'published',
           is_enabled: true,
-          sort_order: key === 'header' ? 0 : 1,
-          data:
-            key === 'header'
-              ? { brand_name: 'Petroleu' }
-              : {
-                  brand_name: 'Petroleu',
-                  footer_credit: 'Made with care in Pakistan',
-                  phone: '',
-                  phone_tel: '',
-                  email: '',
-                  address: '',
-                  facebook_url: '',
-                  instagram_url: '',
-                  linkedin_url: '',
-                  youtube_url: '',
-                },
+          sort_order: isHeader ? 0 : 1,
+          data: isHeader
+            ? defaultHeaderData(market, locale)
+            : defaultFooterData(market, locale),
         })
         const params = {}
         if (effectiveMarket) params.market = effectiveMarket
@@ -209,7 +225,69 @@ export default function AdminSectionsPage() {
       null
 
     const headingData = dataObj(headingRow?.data)
-    const primaryData = dataObj(primaryRow?.data)
+    let primaryData = dataObj(primaryRow?.data)
+
+    // Header/Footer: hydrate editor with currently-effective frontend values (not blanks)
+    let hydratedPrimary = primaryRow
+      ? {
+          title: primaryRow.title || '',
+          description: primaryRow.description || '',
+          image_url: primaryRow.image_url || '',
+          image_alt: primaryRow.image_alt || '',
+          image_media_id: primaryRow.image_media_id ?? primaryData.image_media_id ?? null,
+          is_enabled: primaryRow.is_enabled !== false,
+          data: primaryData,
+        }
+      : null
+
+    if (primaryRow && (def.type === 'header' || def.type === 'footer')) {
+      const mkt = primaryRow.market_code || market
+      const loc = primaryRow.locale_code || locale
+      const eff =
+        def.type === 'header'
+          ? resolveEffectiveHeader(mkt, loc, primaryRow, settingsMap)
+          : resolveEffectiveFooter(mkt, loc, primaryRow, settingsMap)
+      hydratedPrimary = {
+        title: eff.title,
+        description: eff.description || '',
+        image_url: eff.image_url,
+        image_alt: eff.image_alt,
+        image_media_id: eff.image_media_id,
+        is_enabled: eff.is_enabled,
+        data: { ...eff.data },
+      }
+      primaryData = { ...eff.data }
+
+      // Persist effective values into this locale only (await so list stays in sync;
+      // do not call load() here — it raced and could remount with stale empty rows).
+      const needsPersist =
+        JSON.stringify(dataObj(primaryRow.data)) !== JSON.stringify(eff.data) ||
+        String(primaryRow.title || '') !== String(eff.title || '') ||
+        String(primaryRow.image_url || '') !== String(eff.image_url || '') ||
+        (def.type === 'footer' &&
+          String(primaryRow.description || '') !== String(eff.description || ''))
+      if (needsPersist && primaryRow.id) {
+        try {
+          await adminPut(`/sections/${primaryRow.id}`, {
+            title: eff.title,
+            description: def.type === 'footer' ? eff.description : primaryRow.description,
+            image_url: eff.image_url,
+            image_alt: eff.image_alt,
+            image_media_id: eff.image_media_id,
+            data: eff.data,
+            status: primaryRow.status || 'published',
+          })
+          primaryRow.title = eff.title
+          if (def.type === 'footer') primaryRow.description = eff.description
+          primaryRow.image_url = eff.image_url
+          primaryRow.image_alt = eff.image_alt
+          primaryRow.image_media_id = eff.image_media_id
+          primaryRow.data = eff.data
+        } catch {
+          /* editor still shows effective values even if persist fails */
+        }
+      }
+    }
 
     const itemsByKey = {}
     for (const itemKey of def.itemKeys || []) {
@@ -285,39 +363,52 @@ export default function AdminSectionsPage() {
             id: primaryRow.id,
             section_key: primaryRow.section_key,
             page_slug: primaryRow.page_slug,
-            title: primaryRow.title || '',
-            description: primaryRow.description || '',
+            title: hydratedPrimary?.title || primaryRow.title || '',
+            description: hydratedPrimary?.description || primaryRow.description || '',
             content: primaryRow.content || '',
             image_url:
+              hydratedPrimary?.image_url ||
               primaryRow.image_url ||
               primaryData.dashboard_image_url ||
               primaryData.dashboardImageUrl ||
               '',
-            image_alt: primaryRow.image_alt || '',
+            image_alt: hydratedPrimary?.image_alt || primaryRow.image_alt || '',
+            image_media_id:
+              hydratedPrimary?.image_media_id ??
+              primaryRow.image_media_id ??
+              primaryData.image_media_id ??
+              null,
             link_label:
               primaryRow.link_label ||
               primaryData.primaryButton ||
               primaryData.cta_text ||
               '',
             link_url: primaryRow.link_url || primaryData.dashboard_url || '',
-            is_enabled: primaryRow.is_enabled !== false,
+            is_enabled:
+              hydratedPrimary?.is_enabled !== false && primaryRow.is_enabled !== false,
             status: primaryRow.status || 'draft',
-            data: {
-              ...primaryData,
-              badge: primaryData.badge || '',
-              primaryButton:
-                primaryData.primaryButton || primaryRow.link_label || primaryData.cta_text || '',
-              secondaryButton:
-                primaryData.secondaryButton || primaryData.cta2_text || '',
-              features: Array.isArray(primaryData.features) ? primaryData.features : [],
-              title_highlight:
-                primaryData.title_highlight || primaryData.titleHighlight || '',
-              titleHighlight:
-                primaryData.titleHighlight || primaryData.title_highlight || '',
-              dashboard_url: primaryData.dashboard_url || '',
-              dashboard_image_url:
-                primaryData.dashboard_image_url || primaryRow.image_url || '',
-            },
+            data:
+              def.type === 'header' || def.type === 'footer'
+                ? { ...(hydratedPrimary?.data || primaryData) }
+                : {
+                    ...(hydratedPrimary?.data || primaryData),
+                    badge: primaryData.badge || '',
+                    primaryButton:
+                      primaryData.primaryButton ||
+                      primaryRow.link_label ||
+                      primaryData.cta_text ||
+                      '',
+                    secondaryButton:
+                      primaryData.secondaryButton || primaryData.cta2_text || '',
+                    features: Array.isArray(primaryData.features) ? primaryData.features : [],
+                    title_highlight:
+                      primaryData.title_highlight || primaryData.titleHighlight || '',
+                    titleHighlight:
+                      primaryData.titleHighlight || primaryData.title_highlight || '',
+                    dashboard_url: primaryData.dashboard_url || '',
+                    dashboard_image_url:
+                      primaryData.dashboard_image_url || primaryRow.image_url || '',
+                  },
           }
         : null,
       itemsByKey,
@@ -374,9 +465,29 @@ export default function AdminSectionsPage() {
       }
 
       if (editor.primary?.id) {
+        const mediaId =
+          editor.primary.image_media_id ?? editor.primary.data?.image_media_id ?? null
+        const rawData = { ...(editor.primary.data || {}) }
+        // Header/Footer: keep chrome fields only — drop hero editor leftovers
+        if (editor.type === 'header' || editor.type === 'footer') {
+          delete rawData.badge
+          delete rawData.primaryButton
+          delete rawData.secondaryButton
+          delete rawData.features
+          delete rawData.title_highlight
+          delete rawData.titleHighlight
+          delete rawData.dashboard_url
+          delete rawData.dashboard_image_url
+        }
         const pData = {
-          ...(editor.primary.data || {}),
-          dashboard_image_url: editor.primary.image_url || editor.primary.data?.dashboard_image_url,
+          ...rawData,
+          ...(editor.type === 'header' || editor.type === 'footer'
+            ? {}
+            : {
+                dashboard_image_url:
+                  editor.primary.image_url || editor.primary.data?.dashboard_image_url,
+              }),
+          image_media_id: mediaId,
         }
         patches.push(
           adminPut(`/sections/${editor.primary.id}`, {
@@ -385,6 +496,7 @@ export default function AdminSectionsPage() {
             content: editor.primary.content || null,
             image_url: editor.primary.image_url || null,
             image_alt: editor.primary.image_alt || null,
+            image_media_id: mediaId,
             link_label: editor.primary.link_label || pData.primaryButton || null,
             link_url: editor.primary.link_url || null,
             is_enabled: Boolean(editor.primary.is_enabled),

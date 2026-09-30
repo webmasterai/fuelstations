@@ -1,37 +1,43 @@
 import { Phone, Mail } from 'lucide-react'
-import { websiteContent } from '../../content/websiteContent'
 import { useCmsQuery } from '../../hooks/useCmsQuery'
-import { useMarketLocale } from '../../context/MarketLocaleContext'
-import { useUiCopy } from '../../hooks/useUiCopy'
+import { unwrapSectionData } from '../../utils/unwrapSectionData'
 
 const linkClass =
   'inline-flex items-center gap-1.5 text-primary-foreground/90 transition-colors hover:text-primary-foreground whitespace-nowrap'
 
+/**
+ * Top bar reads from CMS layout header for the active market/locale.
+ * Public API flattens section `data` onto the payload root — use unwrapSectionData.
+ */
 export function ContactTopBar() {
-  const { market } = useMarketLocale()
-  const { copy } = useUiCopy()
+  const { data: layoutHeader } = useCmsQuery(['layout', 'header'], '/layout/header')
   const { data: settings } = useCmsQuery(['settings', 'topbar'], '/settings')
   const { data: announcements } = useCmsQuery(['nav', 'announcement'], '/navigation', {
     config: { params: { location: 'announcement' } },
   })
 
-  const brand = websiteContent.brand
-  // AF must not inherit PK contact details
-  const phone =
-    settings?.phone || (market === 'af' ? null : brand.phone)
+  const hd = unwrapSectionData(layoutHeader)
+
+  if (hd.top_bar_enabled === false) return null
+
+  const phone = hd.phone || settings?.phone || null
   let phoneTel = null
-  if (settings?.phone_tel) phoneTel = settings.phone_tel
+  if (hd.phone_tel) phoneTel = hd.phone_tel
+  else if (settings?.phone_tel) phoneTel = settings.phone_tel
   else if (settings?.whatsapp) phoneTel = `+${String(settings.whatsapp).replace(/^\+/, '')}`
-  else if (market !== 'af') phoneTel = brand.phoneTel
-  const email =
-    settings?.sales_email || settings?.contact_email || (market === 'af' ? null : brand.salesEmail)
+
+  const email = hd.email || settings?.sales_email || settings?.contact_email || null
   const announcement =
+    hd.top_bar_left_text ||
     (Array.isArray(announcements) && announcements[0]?.label) ||
     settings?.announcement_text ||
-    (market === 'af' ? null : 'Petroleu — Modern Petrol Pump Software')
+    null
 
-  const phoneLabel = copy.phone_label
-  const emailLabel = copy.email_label
+  const phoneLabel = hd.phone_label || settings?.ui_phone_label || null
+  const emailLabel = hd.email_label || settings?.ui_email_label || null
+
+  const hasContacts = Boolean((phone && phoneTel && phoneLabel) || (email && emailLabel))
+  if (!announcement && !hasContacts) return null
 
   return (
     <div className="bg-primary text-primary-foreground">

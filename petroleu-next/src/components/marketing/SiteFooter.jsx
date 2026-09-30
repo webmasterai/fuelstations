@@ -2,10 +2,10 @@ import { Link } from 'react-router-dom'
 import { Mail, Phone, MapPin } from 'lucide-react'
 import { useCmsQuery } from '../../hooks/useCmsQuery'
 import { useMarketLocale } from '../../context/MarketLocaleContext'
-import { websiteContent } from '../../content/websiteContent'
 import { PMS_APP_URL, pmsAppHref } from '../../config/pmsApp'
 import { marketPath } from '../../utils/marketPath'
 import { FooterLanguageSwitcher } from './FooterLanguageSwitcher'
+import { unwrapSectionData } from '../../utils/unwrapSectionData'
 
 const FacebookIcon = (props) => (
   <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
@@ -31,14 +31,19 @@ const YoutubeIcon = (props) => (
   </svg>
 )
 
+function formatCopyright(template, siteName) {
+  const year = String(new Date().getFullYear())
+  const site = siteName || 'Petroleu'
+  const raw = String(template || '').trim()
+  if (!raw) return `© ${year} ${site}. All rights reserved.`
+  return raw.replaceAll('{year}', year).replaceAll('{site}', site)
+}
+
 export function SiteFooter() {
-  const { routePrefix, isAfghanistan } = useMarketLocale()
+  const { routePrefix } = useMarketLocale()
   const { data: s = {} } = useCmsQuery(['settings', 'footer'], '/settings')
   const { data: layoutFooter } = useCmsQuery(['layout', 'footer'], '/layout/footer')
-  const footerData =
-    layoutFooter?.data && typeof layoutFooter.data === 'object' && !Array.isArray(layoutFooter.data)
-      ? layoutFooter.data
-      : {}
+  const footerData = unwrapSectionData(layoutFooter)
   const { data: headerNav, isFetched: headerFetched } = useCmsQuery(
     ['nav', 'header', 'footer-reuse'],
     '/navigation',
@@ -53,36 +58,24 @@ export function SiteFooter() {
       config: { params: { location: 'mega' } },
     },
   )
-  const brand = websiteContent.brand
-  const fb = websiteContent.footer
   const mp = (path) => marketPath(path, routePrefix)
 
-  const logoUrl = layoutFooter?.image_url || '/petroleu-logo.png'
+  const logoUrl = layoutFooter?.image_url || '/media/petroleu-logo.png'
   const logoAlt =
     layoutFooter?.image_alt || layoutFooter?.title || footerData.brand_name || 'Petroleu'
 
-  const siteName = isAfghanistan
-    ? layoutFooter?.title || footerData.brand_name || s.site_name || 'Petroleu'
-    : layoutFooter?.title || footerData.brand_name || s.site_name || brand.name
-  const description = isAfghanistan
-    ? layoutFooter?.description || s.footer_description || s.site_tagline || ''
-    : layoutFooter?.description || s.footer_description || s.site_tagline || fb.description
+  const siteName =
+    layoutFooter?.title || footerData.brand_name || s.site_name || 'Petroleu'
+  const description =
+    layoutFooter?.description || s.footer_description || s.site_tagline || ''
 
-  const phone = isAfghanistan
-    ? footerData.phone || s.phone || null
-    : footerData.phone || s.phone || fb.phone
-  const phoneTel = isAfghanistan
-    ? footerData.phone_tel || s.phone_tel || null
-    : footerData.phone_tel || s.phone_tel || brand.phoneTel || fb.phoneTel
-  const email = isAfghanistan
-    ? footerData.email || s.sales_email || s.contact_email || s.primary_email || null
-    : footerData.email || s.sales_email || s.contact_email || s.primary_email || fb.email
-  const address = isAfghanistan
-    ? footerData.address || s.address || null
-    : footerData.address || s.address || s.address_pk || fb.address
-  const footerCredit = isAfghanistan
-    ? footerData.footer_credit || s.footer_credit || null
-    : footerData.footer_credit || s.footer_credit || 'Made with care in Pakistan'
+  const phone = footerData.phone || s.phone || null
+  const phoneTel = footerData.phone_tel || s.phone_tel || null
+  const email =
+    footerData.email || s.sales_email || s.contact_email || s.primary_email || null
+  const address = footerData.address || s.address || s.address_pk || null
+  const footerCredit = footerData.footer_credit || s.footer_credit || null
+  const copyrightText = formatCopyright(footerData.copyright_text, siteName)
 
   const mapNavLinks = (rows) =>
     Array.isArray(rows)
@@ -96,73 +89,69 @@ export function SiteFooter() {
     headerFetched && Array.isArray(headerNav) ? mapNavLinks(headerNav) : null
   const cmsMegaLinks = megaFetched && Array.isArray(megaNav) ? mapNavLinks(megaNav) : null
 
-  const defaultProductLinks = [
-    { label: 'Features', to: mp('/features') },
-    { label: 'Pricing', to: mp('/pricing') },
-    { label: 'Mobile App', to: mp('/#mobile') },
-  ]
-  const defaultResourceLinks = [
-    { label: 'Analytics', to: mp('/analytics') },
-    { label: 'Reports', to: mp('/product/reports') },
-    { label: 'FAQs', to: mp('/faq') },
-  ]
-
-  // After CMS responds, use CMS only (empty = nothing). Before that / on error, PK defaults.
-  const productLinks =
-    cmsHeaderLinks !== null
-      ? cmsHeaderLinks.slice(0, 6)
-      : isAfghanistan
-        ? []
-        : defaultProductLinks
-
-  const resourceLinks = (
-    cmsMegaLinks !== null ? cmsMegaLinks : isAfghanistan ? [] : defaultResourceLinks
-  ).filter((l) => {
+  // After CMS responds, use CMS only (empty = nothing). No hardcoded PK link invent.
+  const productLinks = cmsHeaderLinks !== null ? cmsHeaderLinks.slice(0, 6) : []
+  const resourceLinks = (cmsMegaLinks !== null ? cmsMegaLinks : []).filter((l) => {
     const to = String(l.to || l.href || '')
     return !/\/docs(\/|$)/.test(to) && !to.includes('openapi.json')
   })
 
   const companyLinks = [
     {
-      label: isAfghanistan
-        ? s.ui_about_us || cmsHeaderLinks?.find((l) => l.to?.includes('about'))?.label || null
-        : 'About Us',
+      label:
+        footerData.about_label ||
+        s.ui_about_us ||
+        cmsHeaderLinks?.find((l) => l.to?.includes('about'))?.label ||
+        null,
       to: mp('/about'),
     },
     {
       label:
+        footerData.contact_label ||
         cmsHeaderLinks?.find((l) => l.to?.includes('contact'))?.label ||
-        (isAfghanistan ? s.ui_contact || null : 'Contact'),
+        s.ui_contact ||
+        null,
       to: mp('/contact'),
     },
     ...(PMS_APP_URL
       ? [
           {
-            label: s.ui_login || (isAfghanistan ? null : 'Login'),
+            label: footerData.login_label || s.ui_login || null,
             external: true,
             href: pmsAppHref('/login'),
           },
         ]
-      : [{ label: s.ui_login || (isAfghanistan ? null : 'Login'), to: mp('/contact') }]),
+      : [{ label: footerData.login_label || s.ui_login || null, to: mp('/contact') }]),
     {
-      label: s.ui_start_trial || s.ui_get_started || (isAfghanistan ? null : 'Get Started'),
+      label: footerData.get_started_label || s.ui_start_trial || s.ui_get_started || null,
       to: mp('/get-started'),
     },
   ].filter((l) => l.label)
 
   const legalLinks = [
-    { label: s.ui_privacy_policy || (isAfghanistan ? null : 'Privacy Policy'), to: mp('/privacy-policy') },
-    ...(isAfghanistan ? [] : [{ label: 'Terms of Service', to: mp('/contact') }]),
-    ...(isAfghanistan ? [] : [{ label: 'Refund Policy', to: mp('/contact') }]),
-    { label: s.ui_admin_login || (isAfghanistan ? null : 'Admin Login'), to: '/admin/login' },
+    {
+      label: footerData.privacy_label || s.ui_privacy_policy || null,
+      to: mp('/privacy-policy'),
+    },
+    ...(footerData.terms_label
+      ? [{ label: footerData.terms_label, to: mp('/contact') }]
+      : []),
+    ...(footerData.refund_label
+      ? [{ label: footerData.refund_label, to: mp('/contact') }]
+      : []),
+    {
+      label: footerData.admin_login_label || s.ui_admin_login || null,
+      to: '/admin/login',
+    },
   ].filter((l) => l.label)
 
-  const headingProduct = s.ui_product || (isAfghanistan ? null : 'Product')
-  const headingResources = s.ui_resources || (isAfghanistan ? null : 'Resources')
-  const headingCompany = s.ui_company || (isAfghanistan ? null : 'Company')
-  const headingLegal = s.ui_legal || (isAfghanistan ? null : 'Legal')
+  const headingProduct = footerData.heading_product || s.ui_product || null
+  const headingResources = footerData.heading_resources || s.ui_resources || null
+  const headingCompany = footerData.heading_company || s.ui_company || null
+  const headingLegal = footerData.heading_legal || s.ui_legal || null
+  const languageLabel = footerData.language_label || null
 
-  const socials = [
+  const socialList = [
     {
       url: footerData.facebook_url || s.facebook_url,
       label: 'Facebook',
@@ -184,19 +173,6 @@ export function SiteFooter() {
       icon: <YoutubeIcon className="h-4 w-4" />,
     },
   ].filter((x) => Boolean(x.url))
-
-  // Pakistan may keep brand defaults when CMS socials unset
-  const socialList =
-    socials.length > 0
-      ? socials
-      : isAfghanistan
-        ? []
-        : [
-            { url: `https://facebook.com/${brand.domain}`, label: 'Facebook', icon: <FacebookIcon className="h-4 w-4" /> },
-            { url: `https://instagram.com/${brand.domain}`, label: 'Instagram', icon: <InstagramIcon className="h-4 w-4" /> },
-            { url: `https://linkedin.com/company/${brand.name.toLowerCase()}`, label: 'LinkedIn', icon: <LinkedinIcon className="h-4 w-4" /> },
-            { url: `https://youtube.com/@${brand.name.toLowerCase()}`, label: 'YouTube', icon: <YoutubeIcon className="h-4 w-4" /> },
-          ]
 
   const renderLink = (l) => {
     if (l.external) {
@@ -282,30 +258,36 @@ export function SiteFooter() {
           </div>
 
           {headingProduct && productLinks.length ? (
-          <div>
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-foreground">{headingProduct}</h3>
-            <ul className="mt-4 space-y-3">
-              {productLinks.map((l) => (
-                <li key={l.label}>{renderLink(l)}</li>
-              ))}
-            </ul>
-          </div>
+            <div>
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-foreground">
+                {headingProduct}
+              </h3>
+              <ul className="mt-4 space-y-3">
+                {productLinks.map((l) => (
+                  <li key={l.label}>{renderLink(l)}</li>
+                ))}
+              </ul>
+            </div>
           ) : null}
 
           {headingResources && resourceLinks.length ? (
-          <div>
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-foreground">{headingResources}</h3>
-            <ul className="mt-4 space-y-3">
-              {resourceLinks.map((l) => (
-                <li key={l.label}>{renderLink(l)}</li>
-              ))}
-            </ul>
-          </div>
+            <div>
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-foreground">
+                {headingResources}
+              </h3>
+              <ul className="mt-4 space-y-3">
+                {resourceLinks.map((l) => (
+                  <li key={l.label}>{renderLink(l)}</li>
+                ))}
+              </ul>
+            </div>
           ) : null}
 
           <div>
             {headingCompany ? (
-              <h3 className="text-sm font-semibold uppercase tracking-wider text-foreground">{headingCompany}</h3>
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-foreground">
+                {headingCompany}
+              </h3>
             ) : null}
             <ul className="mt-4 space-y-3">
               {companyLinks.map((l) => (
@@ -314,7 +296,9 @@ export function SiteFooter() {
             </ul>
 
             {headingLegal ? (
-              <h3 className="mt-8 text-sm font-semibold uppercase tracking-wider text-foreground">{headingLegal}</h3>
+              <h3 className="mt-8 text-sm font-semibold uppercase tracking-wider text-foreground">
+                {headingLegal}
+              </h3>
             ) : null}
             <ul className="mt-4 space-y-3">
               {legalLinks.map((l) => (
@@ -327,12 +311,10 @@ export function SiteFooter() {
         <div className="mt-12 overflow-visible border-t border-border pt-8">
           <div className="flex flex-col items-stretch justify-between gap-6 sm:flex-row sm:items-end">
             <div className="space-y-2">
-              <p className="text-sm text-muted-foreground">
-                &copy; {new Date().getFullYear()} {siteName}. All rights reserved.
-              </p>
+              <p className="text-sm text-muted-foreground">{copyrightText}</p>
               {footerCredit ? <p className="text-sm text-muted-foreground">{footerCredit}</p> : null}
             </div>
-            <FooterLanguageSwitcher />
+            <FooterLanguageSwitcher label={languageLabel} />
           </div>
         </div>
       </div>

@@ -213,7 +213,7 @@ const cityBySlug = Object.fromEntries(CITY_LANDING_PAGES.map((c) => [c.slug, c])
 export const CITY_PAGE_PREFIX = 'petrol-pump-software-'
 
 export const CITY_DASHBOARD_IMAGE =
-  'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/PetroleuDashboard-45o0LNfASWEDxtDgDI6KSRExrYyMNC.png'
+  '/media/dashboard-image.jpg'
 
 export function getCityBySlug(slug) {
   if (!slug) return null

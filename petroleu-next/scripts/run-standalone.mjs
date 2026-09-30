@@ -23,11 +23,22 @@ const staticDest = path.join(standalone, '.next', 'static')
 const publicSrc = path.join(root, 'public')
 const publicDest = path.join(standalone, 'public')
 
-if (existsSync(staticSrc)) {
-  cpSync(staticSrc, staticDest, { recursive: true })
+if (!existsSync(staticSrc)) {
+  console.error('Missing .next/static — run npm run build first (CSS/JS will 404 without it).')
+  process.exit(1)
 }
-if (existsSync(publicSrc)) {
-  cpSync(publicSrc, publicDest, { recursive: true })
+cpSync(staticSrc, staticDest, { recursive: true })
+
+if (!existsSync(publicSrc)) {
+  console.error('Missing public/ — required for production assets.')
+  process.exit(1)
+}
+cpSync(publicSrc, publicDest, { recursive: true })
+
+const cssDir = path.join(staticDest, 'css')
+if (!existsSync(cssDir)) {
+  console.error('Missing .next/static/css after copy — production would render unstyled HTML.')
+  process.exit(1)
 }
 
 const child = spawn(process.execPath, ['server.js'], {

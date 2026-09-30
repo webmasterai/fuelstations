@@ -1,23 +1,32 @@
 /**
  * Ensure Header + Footer layout section rows exist for each market/locale.
- * Additive only — does not overwrite existing rows.
+ * Additive only for missing rows — uses locale-specific defaults.
+ *
+ * Prefer: node scripts/seed-layout-chrome-content.mjs (fills content + media)
  *
  *   node scripts/ensure-layout-header-footer.mjs
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const sectionsPath = path.join(root, 'storage', 'data', 'sections.json')
 const sections = JSON.parse(fs.readFileSync(sectionsPath, 'utf8'))
 
-const LOCALES = [
-  { market_code: 'pk', locale_code: 'en-PK' },
-  { market_code: 'af', locale_code: 'en-AF' },
-  { market_code: 'af', locale_code: 'fa-AF' },
-  { market_code: 'af', locale_code: 'ps-AF' },
-]
+const defaultsUrl = pathToFileURL(
+  path.join(root, 'src', 'lib', 'cms', 'layoutChromeDefaults.js'),
+).href
+const {
+  LAYOUT_LOGO_URL,
+  LAYOUT_LOGO_ALT,
+  SUPPORTED_LAYOUT_LOCALES,
+  defaultHeaderData,
+  defaultFooterData,
+  defaultFooterDescription,
+  defaultHeaderTitle,
+  defaultFooterTitle,
+} = await import(defaultsUrl)
 
 let nextId = sections.reduce((m, r) => Math.max(m, Number(r.id) || 0), 0) + 1
 let added = 0
@@ -32,7 +41,7 @@ function exists(market, locale, key) {
   )
 }
 
-for (const { market_code, locale_code } of LOCALES) {
+for (const { market_code, locale_code } of SUPPORTED_LAYOUT_LOCALES) {
   if (!exists(market_code, locale_code, 'header')) {
     sections.push({
       id: nextId++,
@@ -40,18 +49,18 @@ for (const { market_code, locale_code } of LOCALES) {
       locale_code,
       page_slug: 'layout',
       section_key: 'header',
-      title: 'Petroleu',
+      title: defaultHeaderTitle(market_code, locale_code),
       description: null,
       content: null,
-      image_url: '/petroleu-logo.png',
-      image_alt: 'Petroleu',
+      image_url: LAYOUT_LOGO_URL,
+      image_alt: LAYOUT_LOGO_ALT,
       link_label: null,
       link_url: '/',
       sort_order: 0,
       is_enabled: true,
       status: 'published',
       published_at: new Date().toISOString(),
-      data: { brand_name: 'Petroleu' },
+      data: defaultHeaderData(market_code, locale_code),
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     })
@@ -64,30 +73,18 @@ for (const { market_code, locale_code } of LOCALES) {
       locale_code,
       page_slug: 'layout',
       section_key: 'footer',
-      title: 'Petroleu',
-      description:
-        'Petrol pump management software for fuel inventory, sales, credit, and daily closing.',
+      title: defaultFooterTitle(market_code, locale_code),
+      description: defaultFooterDescription(market_code, locale_code),
       content: null,
-      image_url: '/petroleu-logo.png',
-      image_alt: 'Petroleu',
+      image_url: LAYOUT_LOGO_URL,
+      image_alt: LAYOUT_LOGO_ALT,
       link_label: null,
       link_url: '/',
       sort_order: 1,
       is_enabled: true,
       status: 'published',
       published_at: new Date().toISOString(),
-      data: {
-        brand_name: 'Petroleu',
-        footer_credit: 'Made with care in Pakistan',
-        phone: '',
-        phone_tel: '',
-        email: '',
-        address: '',
-        facebook_url: '',
-        instagram_url: '',
-        linkedin_url: '',
-        youtube_url: '',
-      },
+      data: defaultFooterData(market_code, locale_code),
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     })

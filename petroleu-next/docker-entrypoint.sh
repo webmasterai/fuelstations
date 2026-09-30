@@ -8,6 +8,21 @@ UPLOAD_DIR="${CMS_UPLOAD_DIR:-/app/storage/uploads}"
 BACKUP_ROOT="${CMS_BACKUP_ROOT:-/app/storage/backups}"
 MARKER_FILE="$BACKUP_ROOT/.merge-seed-additive-done"
 
+# Next standalone serves CSS/JS from .next/static. Without it, pages render as plain HTML.
+if [ ! -d /app/.next/static ]; then
+  echo "ERROR: /app/.next/static is missing. CSS/JS will 404 (unstyled HTML)."
+  echo "Dockerfile must COPY --from=build /app/.next/static ./.next/static"
+  exit 1
+fi
+if ! find /app/.next/static -type f \( -name '*.css' -o -name '*.js' \) 2>/dev/null | head -1 | grep -q .; then
+  echo "ERROR: /app/.next/static has no .css/.js files — rebuild the image."
+  exit 1
+fi
+if [ ! -d /app/public ]; then
+  echo "ERROR: /app/public is missing."
+  exit 1
+fi
+
 mkdir -p "$DATA_DIR" "$UPLOAD_DIR" "$BACKUP_ROOT"
 count=$(find "$DATA_DIR" -maxdepth 1 -name '*.json' 2>/dev/null | wc -l | tr -d ' ')
 if [ -d "$SEED_DIR" ]; then

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { adminGet } from '../../services/cmsAdminApi'
 
 function asList(res) {
@@ -7,18 +7,35 @@ function asList(res) {
   return []
 }
 
+function readableName(url, media) {
+  if (media?.filename) return media.filename
+  if (media?.title) return media.title
+  if (!url) return ''
+  try {
+    const path = String(url).split('?')[0]
+    const parts = path.split('/').filter(Boolean)
+    return decodeURIComponent(parts[parts.length - 1] || path)
+  } catch {
+    return String(url)
+  }
+}
+
 const fieldCls = 'admin-input'
 const btnOutline = 'admin-btn-secondary text-xs'
 
 /**
- * Media Library image field: preview + choose/remove (no raw URL required for normal use).
+ * Media Library image field: preview + choose/remove.
+ * Shows readable filename and clean path. Optionally persists media id.
  */
 export default function MediaImageField({
   label = 'Image',
   url,
   alt,
+  mediaId = null,
+  market = null,
   onChangeUrl,
   onChangeAlt,
+  onChangeMediaId,
   showRawUrl = true,
 }) {
   const [open, setOpen] = useState(false)
@@ -31,18 +48,48 @@ export default function MediaImageField({
     setLoading(true)
     setError('')
     try {
-      const res = await adminGet('/media', { params: {} })
+      const params = {}
+      if (market) params.market = market
+      const res = await adminGet('/media', { params })
       setItems(asList(res))
     } catch (err) {
       setError(err?.response?.data?.message || err?.message || 'Failed to load media')
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [market])
 
   useEffect(() => {
     if (open) load()
   }, [open, load])
+
+  const matched = useMemo(() => {
+    if (!url && mediaId == null) return null
+    return (
+      items.find((m) => mediaId != null && Number(m.id) === Number(mediaId)) ||
+      items.find((m) => m.url && url && m.url === url) ||
+      null
+    )
+  }, [items, mediaId, url])
+
+  // Load once when we need filename for current selection (closed picker)
+  useEffect(() => {
+    if (!url || items.length) return
+    let cancelled = false
+    ;(async () => {
+      try {
+        const params = {}
+        if (market) params.market = market
+        const res = await adminGet('/media', { params })
+        if (!cancelled) setItems(asList(res))
+      } catch {
+        /* ignore */
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [url, market, items.length])
 
   const filtered = items.filter((m) => {
     if (!q.trim()) return true
@@ -55,6 +102,23 @@ export default function MediaImageField({
     )
   })
 
+  const fileLabel = readableName(url, matched)
+
+  function selectMedia(m) {
+    onChangeUrl(m.url || '')
+    if (onChangeAlt && (m.alt_text || m.title)) {
+      onChangeAlt(m.alt_text || m.title || '')
+    }
+    if (onChangeMediaId) onChangeMediaId(m.id ?? null)
+    setOpen(false)
+  }
+
+  function clearMedia() {
+    onChangeUrl('')
+    if (onChangeAlt) onChangeAlt('')
+    if (onChangeMediaId) onChangeMediaId(null)
+  }
+
   return (
     <div className="sm:col-span-2 space-y-2 rounded-md border border-border/60 p-3">
       <p className="text-xs font-medium text-muted-foreground">{label}</p>
@@ -65,20 +129,20 @@ export default function MediaImageField({
             alt={alt || ''}
             className="h-20 w-28 rounded border border-border object-contain bg-[#faf6f1]"
           />
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={btnOutline} onClick={() => setOpen(true)}>
-              Choose from Media
-            </button>
-            <button
-              type="button"
-              className={btnOutline}
-              onClick={() => {
-                onChangeUrl('')
-                if (onChangeAlt) onChangeAlt('')
-              }}
-            >
-              Remove
-            </button>
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="truncate text-xs font-medium text-foreground">{fileLabel || 'Selected image'}</p>
+            <p className="truncate font-mono text-[10px] text-muted-foreground">{url}</p>
+            {mediaId != null && mediaId !== '' ? (
+              <p className="text-[10px] text-muted-foreground">Media id: {mediaId}</p>
+            ) : null}
+            <div className="flex flex-wrap gap-2 pt-1">
+              <button type="button" className={btnOutline} onClick={() => setOpen(true)}>
+                Choose from Media
+              </button>
+              <button type="button" className={btnOutline} onClick={clearMedia}>
+                Remove
+              </button>
+            </div>
           </div>
         </div>
       ) : (
@@ -101,11 +165,15 @@ export default function MediaImageField({
 
       {showRawUrl ? (
         <label className="block text-xs">
-          <span className="text-muted-foreground">URL (advanced)</span>
+          <span className="text-muted-foreground">URL / path</span>
           <input
             className={fieldCls + ' mt-1 font-mono text-[10px]'}
             value={url || ''}
-            onChange={(e) => onChangeUrl(e.target.value)}
+            onChange={(e) => {
+              onChangeUrl(e.target.value)
+              if (onChangeMediaId) onChangeMediaId(null)
+            }}
+            placeholder="/media/petroleu-logo.png"
           />
         </label>
       ) : null}
@@ -139,13 +207,7 @@ export default function MediaImageField({
                     key={m.id}
                     type="button"
                     className="rounded-lg border border-border p-2 text-left hover:border-primary hover:bg-orange-50/40"
-                    onClick={() => {
-                      onChangeUrl(m.url || '')
-                      if (onChangeAlt && (m.alt_text || m.title)) {
-                        onChangeAlt(m.alt_text || m.title || '')
-                      }
-                      setOpen(false)
-                    }}
+                    onClick={() => selectMedia(m)}
                   >
                     {m.url ? (
                       <img

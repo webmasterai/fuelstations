@@ -54,7 +54,7 @@ function optionButtonLabel(option) {
  * Footer language & region dropdown. Keeps equivalent path when switching.
  * Opens upward so it is not clipped by footer overflow.
  */
-export function FooterLanguageSwitcher() {
+export function FooterLanguageSwitcher({ label }) {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const { locale } = useMarketLocale()
@@ -62,6 +62,7 @@ export function FooterLanguageSwitcher() {
   const rootRef = useRef(null)
   const listId = useId()
   const selected = currentOption(locale)
+  const switcherLabel = label || 'Language & Region'
 
   useEffect(() => {
     if (!open) return undefined
@@ -87,7 +88,7 @@ export function FooterLanguageSwitcher() {
 
   return (
     <div className="relative" ref={rootRef}>
-      <p className="mb-1.5 text-xs font-medium text-muted-foreground">Language &amp; Region</p>
+      <p className="mb-1.5 text-xs font-medium text-muted-foreground">{switcherLabel}</p>
       <button
         type="button"
         className="inline-flex min-w-[220px] max-w-full items-center justify-between gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground shadow-sm hover:bg-muted/60"

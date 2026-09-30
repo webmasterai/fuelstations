@@ -410,6 +410,7 @@ export default function AdminHomeSectionEditor({
                   ? 'Section image (optional)'
                   : 'Section image'
             }
+            market={market}
             url={editor.heading.image_url || ''}
             alt={editor.heading.image_alt || ''}
             onChangeUrl={(v) => setHeading({ image_url: v })}
@@ -595,23 +596,420 @@ export default function AdminHomeSectionEditor({
         </div>
       ) : null}
 
-      {/* Hero / CTA / Demo / Header / Footer primary */}
-      {editor.primary &&
-      (type === 'hero' || type === 'cta' || type === 'demo' || type === 'header' || type === 'footer') ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-md border border-border/60 p-3">
-          <p className="sm:col-span-2 text-xs font-medium text-muted-foreground">
-            {type === 'header'
-              ? 'Header (logo & brand)'
-              : type === 'footer'
-                ? 'Footer (logo & content)'
-                : 'Main content'}
+      {/* Header — Top Bar + Main Header (locale-scoped) */}
+      {editor.primary && type === 'header' ? (
+        <div className="space-y-4">
+          <p className="text-[11px] text-muted-foreground">
+            Editing <strong>{market} / {locale}</strong> only. Menu links stay under Website →
+            Navigation.
           </p>
-          {(type === 'header' || type === 'footer') && (
-            <p className="sm:col-span-2 text-[11px] text-muted-foreground">
-              Menu links are edited under Website → Navigation. Here you change logo and chrome
-              text.
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-md border border-border/60 p-3">
+            <p className="sm:col-span-2 text-xs font-medium text-muted-foreground">Top Bar</p>
+            <label className="flex items-center gap-2 text-xs sm:col-span-2">
+              <input
+                type="checkbox"
+                checked={editor.primary.data?.top_bar_enabled !== false}
+                onChange={(e) => setPrimaryData({ top_bar_enabled: e.target.checked })}
+              />
+              Top bar enabled
+            </label>
+            <div className="sm:col-span-2">
+              <Field label="Top bar left text">
+                <input
+                  className={fieldCls}
+                  value={editor.primary.data?.top_bar_left_text || ''}
+                  onChange={(e) => setPrimaryData({ top_bar_left_text: e.target.value })}
+                />
+              </Field>
+            </div>
+            <Field label="Phone label">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.phone_label || ''}
+                onChange={(e) => setPrimaryData({ phone_label: e.target.value })}
+              />
+            </Field>
+            <Field label="Phone number">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.phone || ''}
+                onChange={(e) => setPrimaryData({ phone: e.target.value })}
+              />
+            </Field>
+            <Field label="Phone tel link">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.phone_tel || ''}
+                onChange={(e) => setPrimaryData({ phone_tel: e.target.value })}
+              />
+            </Field>
+            <Field label="Email label">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.email_label || ''}
+                onChange={(e) => setPrimaryData({ email_label: e.target.value })}
+              />
+            </Field>
+            <div className="sm:col-span-2">
+              <Field label="Email address">
+                <input
+                  className={fieldCls}
+                  value={editor.primary.data?.email || ''}
+                  onChange={(e) => setPrimaryData({ email: e.target.value })}
+                />
+              </Field>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-md border border-border/60 p-3">
+            <p className="sm:col-span-2 text-xs font-medium text-muted-foreground">Main Header</p>
+            <Field label="Brand / site name">
+              <input
+                className={fieldCls}
+                value={editor.primary.title || ''}
+                onChange={(e) => {
+                  setPrimary({ title: e.target.value })
+                  setPrimaryData({ brand_name: e.target.value })
+                }}
+              />
+            </Field>
+            <Field label="Resources dropdown label">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.resources_label || ''}
+                onChange={(e) => setPrimaryData({ resources_label: e.target.value })}
+              />
+            </Field>
+            <MediaImageField
+              label="Header logo"
+              market={market}
+              url={editor.primary.image_url || ''}
+              alt={editor.primary.image_alt || ''}
+              mediaId={editor.primary.image_media_id ?? editor.primary.data?.image_media_id}
+              onChangeUrl={(v) => setPrimary({ image_url: v })}
+              onChangeAlt={(v) => setPrimary({ image_alt: v })}
+              onChangeMediaId={(id) => {
+                setPrimary({ image_media_id: id })
+                setPrimaryData({ image_media_id: id })
+              }}
+            />
+            <Field label="Login button label">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.login_label || ''}
+                onChange={(e) => setPrimaryData({ login_label: e.target.value })}
+              />
+            </Field>
+            <Field label="Login button URL">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.login_url || ''}
+                onChange={(e) => setPrimaryData({ login_url: e.target.value })}
+              />
+            </Field>
+            <Field label="Primary CTA label">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.cta_label || ''}
+                onChange={(e) => setPrimaryData({ cta_label: e.target.value })}
+              />
+            </Field>
+            <Field label="Primary CTA URL / link">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.cta_url || ''}
+                onChange={(e) => setPrimaryData({ cta_url: e.target.value })}
+              />
+            </Field>
+            <label className="flex items-center gap-2 text-xs mt-5">
+              <input
+                type="checkbox"
+                checked={editor.primary.data?.cta_enabled !== false}
+                onChange={(e) => setPrimaryData({ cta_enabled: e.target.checked })}
+              />
+              CTA enabled
+            </label>
+            <Field label="Mobile trial button label">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.trial_label || ''}
+                onChange={(e) => setPrimaryData({ trial_label: e.target.value })}
+              />
+            </Field>
+            <Field label="Mobile trial button URL">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.trial_url || ''}
+                onChange={(e) => setPrimaryData({ trial_url: e.target.value })}
+              />
+            </Field>
+            <label className="flex items-center gap-2 text-xs mt-2 sm:col-span-2">
+              <input
+                type="checkbox"
+                checked={editor.primary.is_enabled !== false}
+                onChange={(e) => setPrimary({ is_enabled: e.target.checked })}
+              />
+              Header section enabled
+            </label>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Footer — complete chrome (locale-scoped) */}
+      {editor.primary && type === 'footer' ? (
+        <div className="space-y-4">
+          <p className="text-[11px] text-muted-foreground">
+            Editing <strong>{market} / {locale}</strong> only. Footer link lists stay under Website →
+            Navigation; edit column headings here.
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-md border border-border/60 p-3">
+            <p className="sm:col-span-2 text-xs font-medium text-muted-foreground">Brand</p>
+            <Field label="Brand / site name">
+              <input
+                className={fieldCls}
+                value={editor.primary.title || ''}
+                onChange={(e) => {
+                  setPrimary({ title: e.target.value })
+                  setPrimaryData({ brand_name: e.target.value })
+                }}
+              />
+            </Field>
+            <div className="sm:col-span-2">
+              <Field label="Short description">
+                <textarea
+                  className={fieldCls + ' min-h-[60px]'}
+                  value={editor.primary.description || ''}
+                  onChange={(e) => setPrimary({ description: e.target.value })}
+                />
+              </Field>
+            </div>
+            <MediaImageField
+              label="Footer logo"
+              market={market}
+              url={editor.primary.image_url || ''}
+              alt={editor.primary.image_alt || ''}
+              mediaId={editor.primary.image_media_id ?? editor.primary.data?.image_media_id}
+              onChangeUrl={(v) => setPrimary({ image_url: v })}
+              onChangeAlt={(v) => setPrimary({ image_alt: v })}
+              onChangeMediaId={(id) => {
+                setPrimary({ image_media_id: id })
+                setPrimaryData({ image_media_id: id })
+              }}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-md border border-border/60 p-3">
+            <p className="sm:col-span-2 text-xs font-medium text-muted-foreground">Contact</p>
+            <Field label="Phone">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.phone || ''}
+                onChange={(e) => setPrimaryData({ phone: e.target.value })}
+              />
+            </Field>
+            <Field label="Phone tel link">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.phone_tel || ''}
+                onChange={(e) => setPrimaryData({ phone_tel: e.target.value })}
+              />
+            </Field>
+            <Field label="Email">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.email || ''}
+                onChange={(e) => setPrimaryData({ email: e.target.value })}
+              />
+            </Field>
+            <div className="sm:col-span-2">
+              <Field label="Address">
+                <textarea
+                  className={fieldCls + ' min-h-[48px]'}
+                  value={editor.primary.data?.address || ''}
+                  onChange={(e) => setPrimaryData({ address: e.target.value })}
+                />
+              </Field>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-md border border-border/60 p-3">
+            <p className="sm:col-span-2 text-xs font-medium text-muted-foreground">Social</p>
+            <Field label="Facebook URL">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.facebook_url || ''}
+                onChange={(e) => setPrimaryData({ facebook_url: e.target.value })}
+              />
+            </Field>
+            <Field label="Instagram URL">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.instagram_url || ''}
+                onChange={(e) => setPrimaryData({ instagram_url: e.target.value })}
+              />
+            </Field>
+            <Field label="LinkedIn URL">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.linkedin_url || ''}
+                onChange={(e) => setPrimaryData({ linkedin_url: e.target.value })}
+              />
+            </Field>
+            <Field label="YouTube URL">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.youtube_url || ''}
+                onChange={(e) => setPrimaryData({ youtube_url: e.target.value })}
+              />
+            </Field>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-md border border-border/60 p-3">
+            <p className="sm:col-span-2 text-xs font-medium text-muted-foreground">Footer text</p>
+            <Field label="Copyright text">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.copyright_text || ''}
+                onChange={(e) => setPrimaryData({ copyright_text: e.target.value })}
+              />
+            </Field>
+            <Field label="Bottom note">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.footer_credit || ''}
+                onChange={(e) => setPrimaryData({ footer_credit: e.target.value })}
+              />
+            </Field>
+            <p className="sm:col-span-2 text-[10px] text-muted-foreground">
+              Use <code>{'{year}'}</code> and <code>{'{site}'}</code> in copyright text.
             </p>
-          )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-md border border-border/60 p-3">
+            <p className="sm:col-span-2 text-xs font-medium text-muted-foreground">
+              Footer column headings
+            </p>
+            <Field label="Product">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.heading_product || ''}
+                onChange={(e) => setPrimaryData({ heading_product: e.target.value })}
+              />
+            </Field>
+            <Field label="Resources">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.heading_resources || ''}
+                onChange={(e) => setPrimaryData({ heading_resources: e.target.value })}
+              />
+            </Field>
+            <Field label="Company">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.heading_company || ''}
+                onChange={(e) => setPrimaryData({ heading_company: e.target.value })}
+              />
+            </Field>
+            <Field label="Legal">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.heading_legal || ''}
+                onChange={(e) => setPrimaryData({ heading_legal: e.target.value })}
+              />
+            </Field>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-md border border-border/60 p-3">
+            <p className="sm:col-span-2 text-xs font-medium text-muted-foreground">
+              Company / Legal labels (optional overrides)
+            </p>
+            <Field label="About label">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.about_label || ''}
+                onChange={(e) => setPrimaryData({ about_label: e.target.value })}
+              />
+            </Field>
+            <Field label="Contact label">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.contact_label || ''}
+                onChange={(e) => setPrimaryData({ contact_label: e.target.value })}
+              />
+            </Field>
+            <Field label="Login label">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.login_label || ''}
+                onChange={(e) => setPrimaryData({ login_label: e.target.value })}
+              />
+            </Field>
+            <Field label="Get Started label">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.get_started_label || ''}
+                onChange={(e) => setPrimaryData({ get_started_label: e.target.value })}
+              />
+            </Field>
+            <Field label="Privacy label">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.privacy_label || ''}
+                onChange={(e) => setPrimaryData({ privacy_label: e.target.value })}
+              />
+            </Field>
+            <Field label="Terms label">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.terms_label || ''}
+                onChange={(e) => setPrimaryData({ terms_label: e.target.value })}
+              />
+            </Field>
+            <Field label="Refund label">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.refund_label || ''}
+                onChange={(e) => setPrimaryData({ refund_label: e.target.value })}
+              />
+            </Field>
+            <Field label="Admin Login label">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.admin_login_label || ''}
+                onChange={(e) => setPrimaryData({ admin_login_label: e.target.value })}
+              />
+            </Field>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-md border border-border/60 p-3">
+            <p className="sm:col-span-2 text-xs font-medium text-muted-foreground">
+              Language / Region
+            </p>
+            <Field label="Language switcher label">
+              <input
+                className={fieldCls}
+                value={editor.primary.data?.language_label || ''}
+                onChange={(e) => setPrimaryData({ language_label: e.target.value })}
+              />
+            </Field>
+            <label className="flex items-center gap-2 text-xs mt-5 sm:col-span-2">
+              <input
+                type="checkbox"
+                checked={editor.primary.is_enabled !== false}
+                onChange={(e) => setPrimary({ is_enabled: e.target.checked })}
+              />
+              Footer section enabled
+            </label>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Hero / CTA / Demo primary */}
+      {editor.primary && (type === 'hero' || type === 'cta' || type === 'demo') ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-md border border-border/60 p-3">
+          <p className="sm:col-span-2 text-xs font-medium text-muted-foreground">Main content</p>
           {type === 'hero' ? (
             <Field label="Eyebrow / badge">
               <input
@@ -621,20 +1019,11 @@ export default function AdminHomeSectionEditor({
               />
             </Field>
           ) : null}
-          <Field
-            label={
-              type === 'header' || type === 'footer' ? 'Brand / site name' : 'Heading / title'
-            }
-          >
+          <Field label="Heading / title">
             <input
               className={fieldCls}
               value={editor.primary.title || ''}
-              onChange={(e) => {
-                setPrimary({ title: e.target.value })
-                if (type === 'header' || type === 'footer') {
-                  setPrimaryData({ brand_name: e.target.value })
-                }
-              }}
+              onChange={(e) => setPrimary({ title: e.target.value })}
             />
           </Field>
           {type === 'hero' ? (
@@ -655,104 +1044,28 @@ export default function AdminHomeSectionEditor({
               />
             </Field>
           ) : null}
-          {(type === 'footer' || type === 'hero' || type === 'cta' || type === 'demo') && (
-            <div className="sm:col-span-2">
-              <Field label={type === 'footer' ? 'Footer description' : 'Description'}>
-                <textarea
-                  className={fieldCls + ' min-h-[60px]'}
-                  value={editor.primary.description || ''}
-                  onChange={(e) => setPrimary({ description: e.target.value })}
-                />
-              </Field>
-            </div>
-          )}
+          <div className="sm:col-span-2">
+            <Field label="Description">
+              <textarea
+                className={fieldCls + ' min-h-[60px]'}
+                value={editor.primary.description || ''}
+                onChange={(e) => setPrimary({ description: e.target.value })}
+              />
+            </Field>
+          </div>
           <MediaImageField
-            label={
-              type === 'header'
-                ? 'Header logo'
-                : type === 'footer'
-                  ? 'Footer logo'
-                  : type === 'hero'
-                    ? 'Hero dashboard image'
-                    : 'Section image'
-            }
+            label={type === 'hero' ? 'Hero dashboard image' : 'Section image'}
+            market={market}
             url={editor.primary.image_url || ''}
             alt={editor.primary.image_alt || ''}
+            mediaId={editor.primary.image_media_id ?? editor.primary.data?.image_media_id}
             onChangeUrl={(v) => setPrimary({ image_url: v })}
             onChangeAlt={(v) => setPrimary({ image_alt: v })}
+            onChangeMediaId={(id) => {
+              setPrimary({ image_media_id: id })
+              setPrimaryData({ image_media_id: id })
+            }}
           />
-          {type === 'footer' ? (
-            <>
-              <Field label="Footer credit (under copyright)">
-                <input
-                  className={fieldCls}
-                  value={editor.primary.data?.footer_credit || ''}
-                  onChange={(e) => setPrimaryData({ footer_credit: e.target.value })}
-                />
-              </Field>
-              <Field label="Phone (display)">
-                <input
-                  className={fieldCls}
-                  value={editor.primary.data?.phone || ''}
-                  onChange={(e) => setPrimaryData({ phone: e.target.value })}
-                />
-              </Field>
-              <Field label="Phone tel link">
-                <input
-                  className={fieldCls}
-                  value={editor.primary.data?.phone_tel || ''}
-                  onChange={(e) => setPrimaryData({ phone_tel: e.target.value })}
-                  placeholder="+923001234567"
-                />
-              </Field>
-              <Field label="Email">
-                <input
-                  className={fieldCls}
-                  value={editor.primary.data?.email || ''}
-                  onChange={(e) => setPrimaryData({ email: e.target.value })}
-                />
-              </Field>
-              <div className="sm:col-span-2">
-                <Field label="Address">
-                  <textarea
-                    className={fieldCls + ' min-h-[48px]'}
-                    value={editor.primary.data?.address || ''}
-                    onChange={(e) => setPrimaryData({ address: e.target.value })}
-                  />
-                </Field>
-              </div>
-              <Field label="Facebook URL">
-                <input
-                  className={fieldCls}
-                  value={editor.primary.data?.facebook_url || ''}
-                  onChange={(e) => setPrimaryData({ facebook_url: e.target.value })}
-                />
-              </Field>
-              <Field label="Instagram URL">
-                <input
-                  className={fieldCls}
-                  value={editor.primary.data?.instagram_url || ''}
-                  onChange={(e) => setPrimaryData({ instagram_url: e.target.value })}
-                />
-              </Field>
-              <Field label="LinkedIn URL">
-                <input
-                  className={fieldCls}
-                  value={editor.primary.data?.linkedin_url || ''}
-                  onChange={(e) => setPrimaryData({ linkedin_url: e.target.value })}
-                />
-              </Field>
-              <Field label="YouTube URL">
-                <input
-                  className={fieldCls}
-                  value={editor.primary.data?.youtube_url || ''}
-                  onChange={(e) => setPrimaryData({ youtube_url: e.target.value })}
-                />
-              </Field>
-            </>
-          ) : null}
-          {type !== 'header' && type !== 'footer' ? (
-            <>
           <Field label="Primary button label">
             <input
               className={fieldCls}
@@ -824,8 +1137,6 @@ export default function AdminHomeSectionEditor({
                 />
               </Field>
             </div>
-          ) : null}
-            </>
           ) : null}
           <label className="flex items-center gap-2 text-xs mt-2">
             <input

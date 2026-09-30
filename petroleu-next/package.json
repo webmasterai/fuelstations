@@ -14,6 +14,8 @@
     "cms:sync-features-page": "node scripts/sync-features-page-sections.mjs",
     "cms:merge-additive": "node scripts/merge-seed-content-additive.mjs",
     "cms:create-admin": "node scripts/create-admin.mjs",
+    "cms:seed-layout": "node scripts/seed-layout-chrome-content.mjs",
+    "cms:materialize-layout": "node scripts/materialize-layout-chrome-effective.mjs",
     "postinstall": "node -e \"console.log('Ready. Run npm run cms:seed if storage-seed is empty.')\""
   },
   "dependencies": {

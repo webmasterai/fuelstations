@@ -48,8 +48,7 @@ export const websiteContent = {
       'Daily closing and shift reports',
       'Mobile owner dashboard',
     ],
-    dashboardImageUrl:
-      'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/PetroleuDashboard-45o0LNfASWEDxtDgDI6KSRExrYyMNC.png',
+    dashboardImageUrl: '/media/pms-lighter-dashboard.jpg',
     dashboardUrl: 'app.petroleu.com/dashboard',
   },
 
@@ -61,8 +60,7 @@ export const websiteContent = {
     { value: '24/7', label: 'Support' },
   ],
 
-  trustedLogosImage:
-    'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Screenshot%202026-04-25%20at%2010.54.14%E2%80%AFPM-tCsoz7x0MUzpqAy3VGnkK5P2cKj1bN.png',
+  trustedLogosImage: '/media/trusted-logos-strip.png',
 
   features: [
     {

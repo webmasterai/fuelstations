@@ -34,10 +34,20 @@ ENV CMS_UPLOAD_DIR=/app/storage/uploads
 
 RUN mkdir -p /app/storage/data /app/storage/uploads
 
-COPY --from=build /app/public ./public
-COPY --from=build /app/storage-seed ./storage-seed
+# Standalone output does NOT include .next/static or a full public/ tree.
+# Copy standalone first, then overlay static + public (required for CSS/JS).
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
+COPY --from=build /app/public ./public
+COPY --from=build /app/storage-seed ./storage-seed
+
+# Fail the image build if CSS/JS assets were not packaged (prevents unstyled HTML in prod).
+RUN test -d ./.next/static \
+  && test -d ./public \
+  && find ./.next/static -type f \( -name '*.css' -o -name '*.js' \) | head -1 | grep -q . \
+  && test -f ./server.js \
+  && echo "OK: standalone + .next/static + public present"
+
 RUN mkdir -p /app/scripts /app/scripts/fixtures/production-home-media
 COPY --from=build /app/scripts/merge-seed-content-additive.mjs /app/scripts/merge-seed-content-additive.mjs
 COPY --from=build /app/scripts/cleanup-pk-home-stats-4.mjs /app/scripts/cleanup-pk-home-stats-4.mjs
