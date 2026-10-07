@@ -21,6 +21,9 @@ import { useMarketLocale } from '../../context/MarketLocaleContext'
 import { usePageHero } from '../../hooks/usePageHero'
 import { useUiCopy } from '../../hooks/useUiCopy'
 
+/** Pakistan-only FAQ categories — never surface on Afghanistan locales. */
+const AF_EXCLUDED_CATEGORIES = new Set(['pakistan-cities', 'fbr-compliance'])
+
 function matchesSearch(faq, query) {
   const q = query.trim().toLowerCase()
   if (!q) return true
@@ -34,10 +37,23 @@ function matchesSearch(faq, query) {
   )
 }
 
+function allCategoryLabel(locale) {
+  if (locale === 'fa-AF') return 'همه'
+  if (locale === 'ps-AF') return 'ټول'
+  return 'All'
+}
+
+function searchPlaceholder(locale, isAfghanistan) {
+  if (locale === 'fa-AF') return 'جستجو در پرسش‌ها…'
+  if (locale === 'ps-AF') return 'په پوښتنو کې لټون…'
+  if (isAfghanistan) return 'Search fuel station software questions…'
+  return 'Search petrol pump software questions...'
+}
+
 export default function FaqMarketingPage() {
   const [search, setSearch] = useState('')
   const [activeCategory, setActiveCategory] = useState('all')
-  const { market, isAfghanistan } = useMarketLocale()
+  const { market, locale, isAfghanistan } = useMarketLocale()
   const { mp, whatsappUrl: afWhatsapp, copy } = useUiCopy()
   const hero = usePageHero('faq', {
     badge: 'Best Help Center',
@@ -75,6 +91,7 @@ export default function FaqMarketingPage() {
       }
     })
     .filter((f) => f.question && f.answer && f.enabled !== false)
+    .filter((f) => !(isAfghanistan && AF_EXCLUDED_CATEGORIES.has(f.categoryId)))
 
   const usingCms = normalizedCms.length > 0
 
@@ -91,6 +108,7 @@ export default function FaqMarketingPage() {
   }, [normalizedCms, usingCms, market])
 
   const categories = useMemo(() => {
+    const allLabel = allCategoryLabel(locale)
     if (usingCms) {
       const map = new Map()
       for (const faq of allFaqs) {
@@ -98,14 +116,14 @@ export default function FaqMarketingPage() {
           map.set(faq.categoryId, faq.category || faq.categoryId)
         }
       }
-      return [{ id: 'all', label: 'All' }, ...[...map.entries()].map(([id, label]) => ({ id, label }))]
+      return [{ id: 'all', label: allLabel }, ...[...map.entries()].map(([id, label]) => ({ id, label }))]
     }
-    return [{ id: 'all', label: 'All' }, ...FAQ_CATEGORIES.map((c) => ({ id: c.id, label: c.label }))]
-  }, [allFaqs, usingCms])
+    return [{ id: 'all', label: allLabel }, ...FAQ_CATEGORIES.map((c) => ({ id: c.id, label: c.label }))]
+  }, [allFaqs, usingCms, locale])
 
   const activeCategoryLabel = useMemo(
-    () => categories.find((c) => c.id === activeCategory)?.label || 'All',
-    [categories, activeCategory],
+    () => categories.find((c) => c.id === activeCategory)?.label || allCategoryLabel(locale),
+    [categories, activeCategory, locale],
   )
 
   const filteredFaqs = useMemo(() => {
@@ -117,19 +135,17 @@ export default function FaqMarketingPage() {
   }, [search, activeCategory, allFaqs])
 
   const listHeading = search.trim()
-    ? isAfghanistan
-      ? null
-      : 'Search results'
-    : isAfghanistan
-      ? null
-      : activeCategoryLabel
+    ? locale === 'fa-AF'
+      ? 'نتایج جستجو'
+      : locale === 'ps-AF'
+        ? 'د لټون پایلې'
+        : 'Search results'
+    : activeCategoryLabel
 
   const whatsappUrl = isAfghanistan
     ? afWhatsapp
     : `https://wa.me/${websiteContent.brand.whatsappNumber}?text=${encodeURIComponent(websiteContent.brand.whatsappMessage)}`
 
-  // JSON-LD: published FAQs currently visible (search/category filtered view uses filtered list;
-  // schema should reflect all published CMS FAQs for the page when not searching)
   const jsonLdFaqs = search.trim() || activeCategory !== 'all' ? filteredFaqs : allFaqs
 
   return (
@@ -159,56 +175,39 @@ export default function FaqMarketingPage() {
           </div>
         </section>
 
-        {!isAfghanistan ? (
-          <section className="border-b border-border bg-card/50 py-8">
-            <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search petrol pump software questions..."
-                  className="w-full rounded-xl border border-border bg-card py-3 pl-11 pr-4 text-sm text-foreground shadow-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary/50 focus:ring-2 focus:ring-primary/20"
-                />
-              </div>
+        <section className="border-b border-border bg-card/50 py-8">
+          <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={searchPlaceholder(locale, isAfghanistan)}
+                className="w-full rounded-xl border border-border bg-card py-3 pl-11 pr-4 text-sm text-foreground shadow-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary/50 focus:ring-2 focus:ring-primary/20"
+              />
+            </div>
 
-              {categories.length > 1 ? (
-                <div className="mt-5 flex flex-wrap gap-2">
-                  {categories.map((category) => (
-                    <button
-                      key={category.id}
-                      type="button"
-                      onClick={() => setActiveCategory(category.id)}
-                      className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                        activeCategory === category.id
-                          ? 'border-primary bg-primary/10 text-primary'
-                          : 'border-border bg-card text-muted-foreground hover:border-primary/30 hover:text-foreground'
-                      }`}
-                    >
-                      {category.label}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          </section>
-        ) : (
-          <section className="border-b border-border bg-card/50 py-6">
-            <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search…"
-                  className="w-full rounded-xl border border-border bg-card py-3 pl-11 pr-4 text-sm text-foreground shadow-sm outline-none"
-                />
+            {categories.length > 1 ? (
+              <div className="mt-5 flex flex-wrap gap-2">
+                {categories.map((category) => (
+                  <button
+                    key={category.id}
+                    type="button"
+                    onClick={() => setActiveCategory(category.id)}
+                    className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                      activeCategory === category.id
+                        ? 'border-primary bg-primary/10 text-primary'
+                        : 'border-border bg-card text-muted-foreground hover:border-primary/30 hover:text-foreground'
+                    }`}
+                  >
+                    {category.label}
+                  </button>
+                ))}
               </div>
-            </div>
-          </section>
-        )}
+            ) : null}
+          </div>
+        </section>
 
         <section className="py-16">
           <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">

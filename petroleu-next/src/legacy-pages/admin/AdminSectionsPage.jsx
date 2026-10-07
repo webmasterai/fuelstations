@@ -138,7 +138,8 @@ export default function AdminSectionsPage() {
         if (effectiveLocale && r.locale_code !== effectiveLocale) return false
         return true
       })
-      const rows = scoped.length ? scoped : matched
+      // Never fall back to another market/locale's rows — empty means "missing for this locale"
+      const rows = scoped
       return {
         id: def.id,
         def,
@@ -601,7 +602,10 @@ export default function AdminSectionsPage() {
         }
       }
 
-      await Promise.all(patches)
+      // Sequential writes avoid hammering storage; jsonStore also locks per file.
+      for (const patch of patches) {
+        await patch
+      }
       setMessage(andPublish ? 'Saved & published for this locale.' : 'Saved for this locale.')
       const keepId = editor.sectionId
       await load()
@@ -632,7 +636,18 @@ export default function AdminSectionsPage() {
         }
       }
     } catch (err) {
-      setError(err?.response?.data?.message || err?.message || 'Save failed')
+      const apiMsg = err?.response?.data?.message
+      const code = err?.response?.data?.code
+      const details = err?.response?.data?.details
+      const detailStr =
+        details && typeof details === 'object' && details.message
+          ? ` (${details.message})`
+          : ''
+      setError(
+        apiMsg
+          ? `${apiMsg}${code ? ` [${code}]` : ''}${detailStr}`
+          : err?.message || 'Save failed',
+      )
     } finally {
       setSaving(false)
     }

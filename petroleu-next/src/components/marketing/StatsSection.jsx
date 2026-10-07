@@ -42,16 +42,19 @@ export function StatsSection() {
     : []
 
   const logoRows = logosOk && Array.isArray(logosData) ? logosData : []
-  // Prefer a row that actually has an image (prod may return brand chips with null image_url)
+  // Business Stats trusted strip: only use logo section rows with a real logos image.
+  // Do NOT prefer dashboard_image_url (that alias is for hero/mobile dashboards).
   const primaryLogo =
-    logoRows.find((r) => r && (r.image_url || r.imageUrl || r.dashboard_image_url)) ||
-    logoRows[0] ||
+    logoRows.find((r) => {
+      if (!r) return false
+      if (r.section_key && r.section_key !== 'logo') return false
+      const url = r.image_url || r.imageUrl
+      return typeof url === 'string' && url.trim()
+    }) ||
+    logoRows.find((r) => r && (r.image_url || r.imageUrl)) ||
     (logosData && !Array.isArray(logosData) ? logosData : null)
-  const trustedLogosImage =
-    primaryLogo?.image_url ||
-    primaryLogo?.imageUrl ||
-    primaryLogo?.dashboard_image_url ||
-    null
+  const trustedLogosImage = primaryLogo?.image_url || primaryLogo?.imageUrl || null
+  // Explicitly ignore dashboard_image_url on logo rows (prevents Mobile Dashboard bleed)
   const trustedLogosAlt =
     primaryLogo?.image_alt ||
     logosHeading.imageAlt ||

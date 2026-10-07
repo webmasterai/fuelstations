@@ -40,7 +40,7 @@ function formatCopyright(template, siteName) {
 }
 
 export function SiteFooter() {
-  const { routePrefix } = useMarketLocale()
+  const { routePrefix, market } = useMarketLocale()
   const { data: s = {} } = useCmsQuery(['settings', 'footer'], '/settings')
   const { data: layoutFooter } = useCmsQuery(['layout', 'footer'], '/layout/footer')
   const footerData = unwrapSectionData(layoutFooter)
@@ -73,7 +73,9 @@ export function SiteFooter() {
   const phoneTel = footerData.phone_tel || s.phone_tel || null
   const email =
     footerData.email || s.sales_email || s.contact_email || s.primary_email || null
-  const address = footerData.address || s.address || s.address_pk || null
+  // Never use address_pk on Afghanistan (or any non-PK) pages
+  const address =
+    footerData.address || s.address || (market === 'pk' ? s.address_pk : null) || null
   const footerCredit = footerData.footer_credit || s.footer_credit || null
   const copyrightText = formatCopyright(footerData.copyright_text, siteName)
 

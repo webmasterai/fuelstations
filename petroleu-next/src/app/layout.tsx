@@ -34,10 +34,16 @@ export const metadata: Metadata = {
   },
 }
 
+/** Sets html lang/dir from pathname before paint (AF Dari/Pashto RTL). DocumentLocaleEffect keeps it in sync. */
+const LOCALE_BOOT_SCRIPT = `(function(){try{var p=location.pathname||'/';var lang='en-PK',dir='ltr',af=false;if(p==='/af/ps'||p.indexOf('/af/ps/')===0){lang='ps-AF';dir='rtl';af=true;}else if(p==='/af/en'||p.indexOf('/af/en/')===0){lang='en-AF';dir='ltr';af=true;}else if(p==='/af'||p.indexOf('/af/')===0){lang='fa-AF';dir='rtl';af=true;}var h=document.documentElement;h.lang=lang;h.dir=dir;h.classList.toggle('font-naskh',dir==='rtl');h.classList.toggle('market-af',af);}catch(e){}})();`
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   await ensureSeedData()
   return (
     <html lang="en-PK" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: LOCALE_BOOT_SCRIPT }} />
+      </head>
       <body className="min-w-0 overflow-x-hidden bg-background text-foreground antialiased">
         <AppProviders>{children}</AppProviders>
       </body>

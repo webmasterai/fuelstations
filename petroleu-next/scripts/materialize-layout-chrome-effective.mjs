@@ -2,6 +2,15 @@
  * Materialize currently-effective frontend Header/Footer values into CMS rows
  * for every supported market/locale. Fills empty fields once so CMS becomes SoT.
  *
+ * Isolation rules:
+ * - Processes each market+locale independently (exact row match only)
+ * - Never copies PK phone/email/address into AF (resolver + defaults enforce this)
+ * - Never overwrites non-empty locale-specific CMS values
+ * - Does not write to other locales' rows
+ *
+ * Optional filters:
+ *   --market=af --locale=en-AF
+ *
  *   node scripts/materialize-layout-chrome-effective.mjs
  */
 import fs from 'node:fs'
@@ -56,11 +65,21 @@ function findLayout(market, locale, key) {
   )
 }
 
+const argMarket = process.argv.find((a) => a.startsWith('--market='))?.slice('--market='.length)
+const argLocale = process.argv.find((a) => a.startsWith('--locale='))?.slice('--locale='.length)
+
+const targets = SUPPORTED_LAYOUT_LOCALES.filter((row) => {
+  if (argMarket && row.market_code !== argMarket) return false
+  if (argLocale && row.locale_code !== argLocale) return false
+  return true
+})
+
 const report = []
 let updated = 0
 
-for (const { market_code, locale_code } of SUPPORTED_LAYOUT_LOCALES) {
+for (const { market_code, locale_code } of targets) {
   const sm = settingsMap(market_code, locale_code)
+  // Exact market+locale row only — never touch another locale's header/footer
   const header = findLayout(market_code, locale_code, 'header')
   const footer = findLayout(market_code, locale_code, 'footer')
   const beforeH = header ? JSON.parse(JSON.stringify(header.data || {})) : null

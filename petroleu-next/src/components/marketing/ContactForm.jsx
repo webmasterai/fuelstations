@@ -6,11 +6,16 @@ import { cmsPost } from '../../services/cmsApi'
 import { useMarketLocale } from '../../context/MarketLocaleContext'
 
 const countryCodes = [
+  { code: '+93', country: 'Afghanistan', flag: '🇦🇫' },
   { code: '+1', country: 'US/CA', flag: '🇺🇸' },
   { code: '+44', country: 'UK', flag: '🇬🇧' },
   { code: '+92', country: 'Pakistan', flag: '🇵🇰' },
   { code: '+91', country: 'India', flag: '🇮🇳' },
 ]
+
+function defaultCountryCode(market) {
+  return market === 'af' ? '+93' : '+92'
+}
 
 const WEBMCP_TOOL = {
   name: 'petroleu_request_demo',
@@ -21,6 +26,7 @@ const WEBMCP_TOOL = {
 export function ContactForm() {
   const formRef = useRef(null)
   const { market, locale } = useMarketLocale()
+  const marketDefaultCode = defaultCountryCode(market)
 
   const [formState, setFormState] = useState({
     success: false,
@@ -33,7 +39,7 @@ export function ContactForm() {
     fullName: '',
     email: '',
     phone: '',
-    countryCode: '+92',
+    countryCode: marketDefaultCode,
     business_name: '',
     city: '',
     address: '',
@@ -49,10 +55,16 @@ export function ContactForm() {
     }
   }, [formState.success])
 
+  // Keep default dial code aligned with market (AF → +93, PK → +92)
   useEffect(() => {
     try {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+      if (market === 'af') {
+        setFormData((prev) => ({ ...prev, countryCode: '+93' }))
+        return
+      }
       const countryMap = {
+        'Asia/Kabul': '+93',
         'Asia/Karachi': '+92',
         'America/New_York': '+1',
         'Europe/London': '+44',
@@ -61,9 +73,9 @@ export function ContactForm() {
       const code = countryMap[tz] || '+92'
       setFormData((prev) => ({ ...prev, countryCode: code }))
     } catch {
-      /* ignore */
+      setFormData((prev) => ({ ...prev, countryCode: defaultCountryCode(market) }))
     }
-  }, [])
+  }, [market])
 
   const handleInputChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }))
@@ -104,7 +116,7 @@ export function ContactForm() {
           fullName: '',
           email: '',
           phone: '',
-          countryCode: '+92',
+          countryCode: defaultCountryCode(market),
           business_name: '',
           city: '',
           address: '',

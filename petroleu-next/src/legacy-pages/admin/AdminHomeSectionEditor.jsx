@@ -405,10 +405,12 @@ export default function AdminHomeSectionEditor({
           <MediaImageField
             label={
               type === 'mobile'
-                ? 'Mobile dashboard image (shown on Home)'
-                : type === 'blog'
-                  ? 'Section image (optional)'
-                  : 'Section image'
+                ? 'Mobile dashboard image (shown on Home — Mobile section only)'
+                : type === 'stats'
+                  ? 'Trusted logos strip (Business Stats — not mobile mockup)'
+                  : type === 'blog'
+                    ? 'Section image (optional)'
+                    : 'Section image'
             }
             market={market}
             url={editor.heading.image_url || ''}

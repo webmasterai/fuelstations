@@ -1,6 +1,9 @@
 /**
  * Default Header / Footer / Top Bar CMS content per market+locale.
  * Used by admin auto-create and seed scripts. Exact locale only — no cross-locale merge.
+ *
+ * Contact isolation: never put Pakistan phone/email/address into AF defaults.
+ * Missing AF contact fields stay empty so materialize/CMS cannot silently leak PK data.
  */
 
 export const LAYOUT_LOGO_URL = '/media/petroleu-logo.png'
@@ -11,6 +14,14 @@ const PK_CONTACT = {
   phone_tel: '+923257865000',
   email: 'sales@petroleu.com',
   address: 'Karachi, Pakistan.',
+}
+
+/** Afghanistan contacts — empty until CMS/settings provide market-specific values. */
+const AF_CONTACT = {
+  phone: '',
+  phone_tel: '',
+  email: '',
+  address: '',
 }
 
 /** @type {Record<string, object>} */
@@ -38,10 +49,10 @@ const HEADER_BY_LOCALE = {
     top_bar_enabled: true,
     top_bar_left_text: 'Petroleu — Fuel station software for Afghanistan',
     phone_label: 'Phone',
-    phone: PK_CONTACT.phone,
-    phone_tel: PK_CONTACT.phone_tel,
+    phone: AF_CONTACT.phone,
+    phone_tel: AF_CONTACT.phone_tel,
     email_label: 'Email',
-    email: PK_CONTACT.email,
+    email: AF_CONTACT.email,
     login_label: 'Login',
     login_url: 'https://app.petroleu.com/login',
     cta_label: 'See it in Action',
@@ -56,10 +67,10 @@ const HEADER_BY_LOCALE = {
     top_bar_enabled: true,
     top_bar_left_text: 'Petroleu — نرم‌افزار پمپ تیل برای افغانستان',
     phone_label: 'تلفن',
-    phone: PK_CONTACT.phone,
-    phone_tel: PK_CONTACT.phone_tel,
+    phone: AF_CONTACT.phone,
+    phone_tel: AF_CONTACT.phone_tel,
     email_label: 'ایمیل',
-    email: PK_CONTACT.email,
+    email: AF_CONTACT.email,
     login_label: 'ورود',
     login_url: 'https://app.petroleu.com/login',
     cta_label: 'در عمل ببینید',
@@ -74,10 +85,10 @@ const HEADER_BY_LOCALE = {
     top_bar_enabled: true,
     top_bar_left_text: 'Petroleu — د افغانستان لپاره د تیل پمپ سافټویر',
     phone_label: 'تلیفون',
-    phone: PK_CONTACT.phone,
-    phone_tel: PK_CONTACT.phone_tel,
+    phone: AF_CONTACT.phone,
+    phone_tel: AF_CONTACT.phone_tel,
     email_label: 'برېښنالیک',
-    email: PK_CONTACT.email,
+    email: AF_CONTACT.email,
     login_label: 'ننوتل',
     login_url: 'https://app.petroleu.com/login',
     cta_label: 'په عمل کې وګورئ',
@@ -121,10 +132,10 @@ const FOOTER_BY_LOCALE = {
     brand_name: 'Petroleu',
     footer_credit: 'Built for fuel stations in Afghanistan',
     copyright_text: '© {year} {site}. All rights reserved.',
-    phone: PK_CONTACT.phone,
-    phone_tel: PK_CONTACT.phone_tel,
-    email: PK_CONTACT.email,
-    address: '',
+    phone: AF_CONTACT.phone,
+    phone_tel: AF_CONTACT.phone_tel,
+    email: AF_CONTACT.email,
+    address: AF_CONTACT.address,
     facebook_url: '',
     instagram_url: '',
     linkedin_url: '',
@@ -147,10 +158,10 @@ const FOOTER_BY_LOCALE = {
     brand_name: 'پترولیو',
     footer_credit: 'ساخته‌شده برای پمپ‌های تیل افغانستان',
     copyright_text: '© {year} {site}. تمامی حقوق محفوظ است.',
-    phone: PK_CONTACT.phone,
-    phone_tel: PK_CONTACT.phone_tel,
-    email: PK_CONTACT.email,
-    address: '',
+    phone: AF_CONTACT.phone,
+    phone_tel: AF_CONTACT.phone_tel,
+    email: AF_CONTACT.email,
+    address: AF_CONTACT.address,
     facebook_url: '',
     instagram_url: '',
     linkedin_url: '',
@@ -173,10 +184,10 @@ const FOOTER_BY_LOCALE = {
     brand_name: 'پترولیو',
     footer_credit: 'د افغانستان د تیل پمپونو لپاره جوړ شوی',
     copyright_text: '© {year} {site}. ټول حقوق خوندي دي.',
-    phone: PK_CONTACT.phone,
-    phone_tel: PK_CONTACT.phone_tel,
-    email: PK_CONTACT.email,
-    address: '',
+    phone: AF_CONTACT.phone,
+    phone_tel: AF_CONTACT.phone_tel,
+    email: AF_CONTACT.email,
+    address: AF_CONTACT.address,
     facebook_url: '',
     instagram_url: '',
     linkedin_url: '',
@@ -212,19 +223,28 @@ export function localeKey(market, locale) {
   return `${market}|${locale}`
 }
 
+/**
+ * Exact market+locale only. Unknown combinations return empty chrome (never PK fallback for AF).
+ */
 export function defaultHeaderData(market, locale) {
   const key = localeKey(market, locale)
-  return { ...(HEADER_BY_LOCALE[key] || HEADER_BY_LOCALE['pk|en-PK']) }
+  if (HEADER_BY_LOCALE[key]) return { ...HEADER_BY_LOCALE[key] }
+  if (market === 'af') return { ...(HEADER_BY_LOCALE['af|en-AF'] || {}) }
+  return { ...(HEADER_BY_LOCALE['pk|en-PK'] || {}) }
 }
 
 export function defaultFooterData(market, locale) {
   const key = localeKey(market, locale)
-  return { ...(FOOTER_BY_LOCALE[key] || FOOTER_BY_LOCALE['pk|en-PK']) }
+  if (FOOTER_BY_LOCALE[key]) return { ...FOOTER_BY_LOCALE[key] }
+  if (market === 'af') return { ...(FOOTER_BY_LOCALE['af|en-AF'] || {}) }
+  return { ...(FOOTER_BY_LOCALE['pk|en-PK'] || {}) }
 }
 
 export function defaultFooterDescription(market, locale) {
   const key = localeKey(market, locale)
-  return FOOTER_DESCRIPTION[key] || FOOTER_DESCRIPTION['pk|en-PK']
+  if (FOOTER_DESCRIPTION[key]) return FOOTER_DESCRIPTION[key]
+  if (market === 'af') return FOOTER_DESCRIPTION['af|en-AF'] || ''
+  return FOOTER_DESCRIPTION['pk|en-PK'] || ''
 }
 
 export function defaultHeaderTitle(market, locale) {
@@ -238,12 +258,16 @@ export function defaultFooterTitle(market, locale) {
 /**
  * Merge seed defaults into existing data without wiping non-empty custom values.
  * Empty string / null / undefined get filled from defaults.
+ * Skips filling empty defaults (so AF empty contacts do not overwrite and PK empties do not wipe).
  */
 export function mergeLayoutData(existing, defaults) {
   const out = { ...(existing && typeof existing === 'object' ? existing : {}) }
   for (const [k, v] of Object.entries(defaults || {})) {
     const cur = out[k]
-    if (cur == null || cur === '') out[k] = v
+    if (cur == null || cur === '') {
+      if (v == null || v === '') continue
+      out[k] = v
+    }
   }
   return out
 }

@@ -21,6 +21,16 @@ const TITLE_TO_TYPE = {
   'Staff Shift & Attendance Management': 'staff-shift',
   'Lubricant & Shop Inventory Management': 'lube-inventory',
   'Secure & Cloud-Based Access': 'cloud-access',
+  // Home feature card titles (stable mapping)
+  'Nozzle Reading Management': 'sales-billing',
+  'Tank Dipping & Stock Control': 'stock-dip',
+  'Cash & Credit Sales': 'cash-credit',
+  'Customer Credit Management': 'sales-billing',
+  'Daily Closing Reports': 'reporting-dashboard',
+  'Accounts & Ledgers': 'staff-shift',
+  'Mobile Owner Dashboard': 'remote-visibility',
+  'Automation Station Monitoring': 'fuel-inventory',
+  'AI Reporting & Business Analysis': 'cloud-access',
 }
 
 const INDEX_TO_TYPE = [

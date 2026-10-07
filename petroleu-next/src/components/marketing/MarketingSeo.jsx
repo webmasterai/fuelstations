@@ -3,6 +3,11 @@ import { useLocation } from 'react-router-dom'
 import { absoluteUrl, marketingPagesSeo, OG_IMAGE_PATH, SITE_ORIGIN } from '../../config/siteSeo'
 import { resolveMarketLocale } from '../../context/MarketLocaleContext'
 import { useCmsQuery } from '../../hooks/useCmsQuery'
+import {
+  hreflangAlternatesForLogicalPath,
+  stripMarketPrefix,
+} from '../../utils/seoPath'
+import { marketPath } from '../../utils/marketPath'
 
 function upsertMetaName(name, content) {
   if (content == null || content === '') return
@@ -57,7 +62,10 @@ function canonicalizePublicUrl(urlOrPath) {
 /**
  * Updates document title and core SEO / social meta for SPA routes.
  * Priority: props → CMS seo.json row → static marketingPagesSeo map.
- * Canonical always uses https://petroleu.com.
+ * Canonical always uses https://petroleu.com with the current market+locale path.
+ *
+ * `path` may be a logical PK path (`/faq`) or a full locale path (`/af/en/faq`).
+ * Logical paths are prefixed for the active market/locale.
  */
 export function MarketingSeo({
   title: titleProp,
@@ -70,17 +78,30 @@ export function MarketingSeo({
 }) {
   const location = useLocation()
   const marketLocale = resolveMarketLocale(location.pathname)
-  const normalized =
-    (pathProp ?? location.pathname).replace(/\/+$/, '') || '/'
 
-  const { data: cmsSeo } = useCmsQuery(['seo', normalized], '/seo', {
+  const logicalFromProp =
+    pathProp != null ? stripMarketPrefix(pathProp) : stripMarketPrefix(location.pathname)
+  const localizedPath = marketPath(logicalFromProp, marketLocale.routePrefix)
+  const normalized = (localizedPath || '/').replace(/\/+$/, '') || '/'
+  // CMS seo rows are typically stored under logical PK paths; also try localized.
+  const cmsPathLogical = logicalFromProp.replace(/\/+$/, '') || '/'
+  const cmsPathLocalized = normalized
+
+  const { data: cmsSeoLocalized } = useCmsQuery(['seo', cmsPathLocalized], '/seo', {
     enabled: useCmsSeo,
-    config: { params: { path: normalized === '/' ? '/' : normalized } },
+    config: { params: { path: cmsPathLocalized === '/' ? '/' : cmsPathLocalized } },
     staleTime: 60_000,
     retry: 0,
   })
+  const { data: cmsSeoLogical } = useCmsQuery(['seo', 'logical', cmsPathLogical], '/seo', {
+    enabled: useCmsSeo && cmsPathLogical !== cmsPathLocalized,
+    config: { params: { path: cmsPathLogical === '/' ? '/' : cmsPathLogical } },
+    staleTime: 60_000,
+    retry: 0,
+  })
+  const cmsSeo = cmsSeoLocalized?.title || cmsSeoLocalized?.canonical_url ? cmsSeoLocalized : cmsSeoLogical
 
-  const cfg = marketingPagesSeo[normalized] || marketingPagesSeo['/']
+  const cfg = marketingPagesSeo[cmsPathLogical] || marketingPagesSeo[normalized] || marketingPagesSeo['/']
   const title =
     titleProp ||
     cmsSeo?.title ||
@@ -92,9 +113,35 @@ export function MarketingSeo({
     cmsSeo?.og_description ||
     cfg.description
   const keywords = keywordsProp || cmsSeo?.keywords || cfg.keywords
-  const canonical = canonicalizePublicUrl(
-    cmsSeo?.canonical_url || (normalized === '/' ? '/' : normalized),
-  )
+
+  // Canonical must reflect the current market+locale URL, not a PK path on AF pages.
+  // Only honor CMS canonical when it already targets the same localized path (or is empty).
+  let canonicalCandidate = normalized === '/' ? '/' : normalized
+  if (cmsSeo?.canonical_url) {
+    const cmsCanon = canonicalizePublicUrl(cmsSeo.canonical_url)
+    const expected = canonicalizePublicUrl(normalized)
+    const cmsPathOnly = (() => {
+      try {
+        return new URL(cmsCanon).pathname.replace(/\/+$/, '') || '/'
+      } catch {
+        return normalized
+      }
+    })()
+    const sameLocale =
+      cmsPathOnly === normalized ||
+      (!marketLocale.isAfghanistan && !String(cmsPathOnly).startsWith('/af'))
+    if (sameLocale && marketLocale.isAfghanistan) {
+      // On AF, only accept canonicals that stay under this locale prefix
+      if (cmsPathOnly === normalized || cmsPathOnly.startsWith(marketLocale.routePrefix || '/af')) {
+        canonicalCandidate = cmsPathOnly
+      }
+    } else if (!marketLocale.isAfghanistan) {
+      canonicalCandidate = cmsPathOnly.startsWith('/af') ? normalized : cmsPathOnly
+    }
+    void expected
+  }
+  const canonical = canonicalizePublicUrl(canonicalCandidate)
+
   const ogImage = absoluteUrl(cmsSeo?.og_image || OG_IMAGE_PATH)
   const ogLocale = (cmsSeo?.og_locale || marketLocale.locale || 'en-PK').replace('-', '_')
   const effectiveNoindex = noindex || cmsSeo?.noindex === true
@@ -126,17 +173,10 @@ export function MarketingSeo({
     upsertMetaName('twitter:image', ogImage)
 
     document.head.querySelectorAll('link[data-cms-hreflang]').forEach((el) => el.remove())
-    const alternates = marketLocale.isAfghanistan
-      ? [
-          { hreflang: 'fa-af', href: absoluteUrl('/af') },
-          { hreflang: 'ps-af', href: absoluteUrl('/af/ps') },
-          { hreflang: 'en-af', href: absoluteUrl('/af/en') },
-          { hreflang: 'x-default', href: absoluteUrl('/') },
-        ]
-      : [
-          { hreflang: 'en-pk', href: absoluteUrl(normalized === '/' ? '/' : normalized) },
-          { hreflang: 'x-default', href: absoluteUrl('/') },
-        ]
+    const alternates = hreflangAlternatesForLogicalPath(cmsPathLogical).map((a) => ({
+      hreflang: a.hreflang,
+      href: absoluteUrl(a.hrefPath),
+    }))
     for (const a of alternates) {
       const link = document.createElement('link')
       link.setAttribute('rel', 'alternate')
@@ -154,6 +194,7 @@ export function MarketingSeo({
     ogLocale,
     effectiveNoindex,
     marketLocale.isAfghanistan,
+    cmsPathLogical,
     normalized,
   ])
 

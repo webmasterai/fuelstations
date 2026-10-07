@@ -2,11 +2,11 @@
  * Resolve the effective Header / Footer / Top Bar values currently shown on the
  * frontend for a market+locale, then materialize them into CMS field shapes.
  *
- * Sources (same order as frontend resolution, then company defaults for blanks):
+ * Sources (frontend resolution order):
  * 1. layout section row (CMS)
  * 2. same-locale settings
  * 3. locale chrome defaults
- * 4. company contact / PMS URL defaults (what frontend historically fell back to)
+ * 4. PK-only company contact defaults (never applied to AF markets)
  */
 
 import {
@@ -22,7 +22,7 @@ import {
 export const PMS_LOGIN_URL = 'https://app.petroleu.com/login'
 export const PMS_DEMO_URL = 'https://app.petroleu.com/demo'
 
-/** Company contact values historically shown via websiteContent / PK chrome */
+/** Pakistan company contact only — never used as AF fallback. */
 export const COMPANY_CONTACT = {
   phone: '0325 7865000',
   phone_tel: '+923257865000',
@@ -49,6 +49,10 @@ function asData(row) {
   return {}
 }
 
+function isPakistan(market) {
+  return market === 'pk'
+}
+
 /**
  * @param {Record<string, string>} settingsMap flat settings key→value for one locale
  */
@@ -56,17 +60,23 @@ export function resolveEffectiveHeader(market, locale, headerRow, settingsMap = 
   const d = asData(headerRow)
   const defaults = defaultHeaderData(market, locale)
   const s = settingsMap || {}
+  const pk = isPakistan(market)
 
   const brand = pick(s.site_name, defaults.brand_name, d.brand_name, headerRow?.title, 'Petroleu')
-  const phone = pick(d.phone, s.phone, defaults.phone, COMPANY_CONTACT.phone)
-  const phoneTel = pick(d.phone_tel, s.phone_tel, defaults.phone_tel, COMPANY_CONTACT.phone_tel)
+  const phone = pick(d.phone, s.phone, defaults.phone, pk ? COMPANY_CONTACT.phone : '')
+  const phoneTel = pick(
+    d.phone_tel,
+    s.phone_tel,
+    defaults.phone_tel,
+    pk ? COMPANY_CONTACT.phone_tel : '',
+  )
   const email = pick(
     d.email,
     s.sales_email,
     s.contact_email,
     s.primary_email,
     defaults.email,
-    COMPANY_CONTACT.email,
+    pk ? COMPANY_CONTACT.email : '',
   )
 
   return {
@@ -108,8 +118,8 @@ export function resolveEffectiveFooter(market, locale, footerRow, settingsMap = 
   const d = asData(footerRow)
   const defaults = defaultFooterData(market, locale)
   const s = settingsMap || {}
+  const pk = isPakistan(market)
 
-  const isPk = market === 'pk'
   const brand = pick(s.site_name, defaults.brand_name, d.brand_name, footerRow?.title, 'Petroleu')
   const description = pick(
     footerRow?.description,
@@ -127,46 +137,52 @@ export function resolveEffectiveFooter(market, locale, footerRow, settingsMap = 
     is_enabled: footerRow?.is_enabled !== false,
     data: {
       brand_name: brand,
-      phone: pick(d.phone, s.phone, defaults.phone, COMPANY_CONTACT.phone),
-      phone_tel: pick(d.phone_tel, s.phone_tel, defaults.phone_tel, COMPANY_CONTACT.phone_tel),
+      phone: pick(d.phone, s.phone, defaults.phone, pk ? COMPANY_CONTACT.phone : ''),
+      phone_tel: pick(
+        d.phone_tel,
+        s.phone_tel,
+        defaults.phone_tel,
+        pk ? COMPANY_CONTACT.phone_tel : '',
+      ),
       email: pick(
         d.email,
         s.sales_email,
         s.contact_email,
         s.primary_email,
         defaults.email,
-        COMPANY_CONTACT.email,
+        pk ? COMPANY_CONTACT.email : '',
       ),
+      // Never fall back to address_pk on non-PK markets
       address: pick(
         d.address,
         s.address,
-        s.address_pk,
+        pk ? s.address_pk : '',
         defaults.address,
-        isPk ? COMPANY_CONTACT.address : '',
+        pk ? COMPANY_CONTACT.address : '',
       ),
       facebook_url: pick(
         d.facebook_url,
         s.facebook_url,
         defaults.facebook_url,
-        isPk ? COMPANY_CONTACT.facebook_url : '',
+        pk ? COMPANY_CONTACT.facebook_url : '',
       ),
       instagram_url: pick(
         d.instagram_url,
         s.instagram_url,
         defaults.instagram_url,
-        isPk ? COMPANY_CONTACT.instagram_url : '',
+        pk ? COMPANY_CONTACT.instagram_url : '',
       ),
       linkedin_url: pick(
         d.linkedin_url,
         s.linkedin_url,
         defaults.linkedin_url,
-        isPk ? COMPANY_CONTACT.linkedin_url : '',
+        pk ? COMPANY_CONTACT.linkedin_url : '',
       ),
       youtube_url: pick(
         d.youtube_url,
         s.youtube_url,
         defaults.youtube_url,
-        isPk ? COMPANY_CONTACT.youtube_url : '',
+        pk ? COMPANY_CONTACT.youtube_url : '',
       ),
       footer_credit: pick(d.footer_credit, s.footer_credit, defaults.footer_credit),
       copyright_text: pick(d.copyright_text, defaults.copyright_text, '© {year} {site}. All rights reserved.'),
@@ -199,7 +215,11 @@ export function resolveEffectiveFooter(market, locale, footerRow, settingsMap = 
   }
 }
 
-/** Apply effective header onto a live section row (mutates). Returns changed boolean. */
+/**
+ * Apply effective header onto a live section row (mutates).
+ * Only fills empty fields — never overwrites non-empty CMS values.
+ * Returns changed boolean.
+ */
 export function applyEffectiveHeaderToRow(row, market, locale, settingsMap) {
   const eff = resolveEffectiveHeader(market, locale, row, settingsMap)
   const before = JSON.stringify({
@@ -208,11 +228,25 @@ export function applyEffectiveHeaderToRow(row, market, locale, settingsMap) {
     image_alt: row.image_alt,
     data: row.data,
   })
-  row.title = eff.title
-  row.image_url = eff.image_url
-  row.image_alt = eff.image_alt
-  if (eff.image_media_id != null) row.image_media_id = eff.image_media_id
-  row.data = { ...(typeof row.data === 'object' && row.data && !Array.isArray(row.data) ? row.data : {}), ...eff.data }
+  const prevData =
+    typeof row.data === 'object' && row.data && !Array.isArray(row.data) ? { ...row.data } : {}
+
+  if (!row.title) row.title = eff.title
+  if (!row.image_url) row.image_url = eff.image_url
+  if (!row.image_alt) row.image_alt = eff.image_alt
+  if (row.image_media_id == null && eff.image_media_id != null) {
+    row.image_media_id = eff.image_media_id
+  }
+
+  // Fill only empty data keys; never inject empty strings over existing or wipe other locales
+  const nextData = { ...prevData }
+  for (const [k, v] of Object.entries(eff.data || {})) {
+    const cur = nextData[k]
+    if (cur != null && cur !== '') continue
+    if (v == null || v === '') continue
+    nextData[k] = v
+  }
+  row.data = nextData
   row.updated_at = new Date().toISOString()
   const after = JSON.stringify({
     title: row.title,
@@ -232,12 +266,25 @@ export function applyEffectiveFooterToRow(row, market, locale, settingsMap) {
     image_alt: row.image_alt,
     data: row.data,
   })
-  row.title = eff.title
-  row.description = eff.description
-  row.image_url = eff.image_url
-  row.image_alt = eff.image_alt
-  if (eff.image_media_id != null) row.image_media_id = eff.image_media_id
-  row.data = { ...(typeof row.data === 'object' && row.data && !Array.isArray(row.data) ? row.data : {}), ...eff.data }
+  const prevData =
+    typeof row.data === 'object' && row.data && !Array.isArray(row.data) ? { ...row.data } : {}
+
+  if (!row.title) row.title = eff.title
+  if (!row.description) row.description = eff.description
+  if (!row.image_url) row.image_url = eff.image_url
+  if (!row.image_alt) row.image_alt = eff.image_alt
+  if (row.image_media_id == null && eff.image_media_id != null) {
+    row.image_media_id = eff.image_media_id
+  }
+
+  const nextData = { ...prevData }
+  for (const [k, v] of Object.entries(eff.data || {})) {
+    const cur = nextData[k]
+    if (cur != null && cur !== '') continue
+    if (v == null || v === '') continue
+    nextData[k] = v
+  }
+  row.data = nextData
   row.updated_at = new Date().toISOString()
   return (
     before !==

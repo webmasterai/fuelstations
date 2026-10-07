@@ -258,14 +258,20 @@ export default function AdminPagesPage() {
       if (status) params.status = status
       const res = await adminGet('/pages', { params })
       const all = asList(res)
-      // Pages inventory: Home + Pakistan city landings only (other routes stay live; edit via Sections)
+      // Pages inventory: Home + FAQ + Pakistan city landings (other routes stay live; edit via Sections)
       const inventory = all.filter((row) => {
         const slug = String(row.slug || '')
-        return slug === 'home' || slug.startsWith('petrol-pump-software-')
+        return (
+          slug === 'home' ||
+          slug === 'faq' ||
+          slug.startsWith('petrol-pump-software-')
+        )
       })
       inventory.sort((a, b) => {
         if (a.slug === 'home') return -1
         if (b.slug === 'home') return 1
+        if (a.slug === 'faq' && b.slug !== 'faq') return -1
+        if (b.slug === 'faq' && a.slug !== 'faq') return 1
         return String(a.title || a.slug).localeCompare(String(b.title || b.slug))
       })
       setItems(inventory)

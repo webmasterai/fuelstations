@@ -1,74 +1,117 @@
 /**
  * JSON-LD: Organization + SoftwareApplication + WebSite (+ optional WebPage + FAQ).
  * Helps brand and product discovery (Google rich results / knowledge panel signals).
+ * Market/locale aware — never emit PK contact/address on Afghanistan pages.
  */
+'use client'
+
 import { SITE_ORIGIN, absoluteUrl, marketingPagesSeo, OG_IMAGE_PATH } from '../../config/siteSeo'
 import { websiteContent } from '../../content/websiteContent'
+import { useMarketLocale } from '../../context/MarketLocaleContext'
+import { marketPath } from '../../utils/marketPath'
+import { stripMarketPrefix } from '../../utils/seoPath'
 
 export function MarketingJsonLd({
   siteName = 'Petroleu',
   description,
-  url = SITE_ORIGIN,
+  url,
   /** Extra profile URLs (e.g. Google Business) — verified links only */
   sameAs = [],
 }) {
-  const orgId = `${url.replace(/\/$/, '')}#organization`
-  const websiteId = `${url.replace(/\/$/, '')}#website`
-  const appId = `${url.replace(/\/$/, '')}#software`
-  const logoUrl = `${url.replace(/\/$/, '')}/icons/icon-512.png`
-  const baseUrl = url.replace(/\/$/, '')
+  const { market, locale, isAfghanistan, routePrefix } = useMarketLocale()
+  const origin = SITE_ORIGIN.replace(/\/$/, '')
+  const pageUrl = (url || (isAfghanistan ? `${origin}${routePrefix || '/af'}` : origin)).replace(
+    /\/$/,
+    '',
+  )
+  const orgId = `${pageUrl}#organization`
+  const websiteId = `${pageUrl}#website`
+  const appId = `${pageUrl}#software`
+  const logoUrl = `${origin}/icons/icon-512.png`
   const brand = websiteContent.brand
   const verifiedSameAs = sameAs.filter(Boolean)
+
+  const inLanguage = locale || (isAfghanistan ? 'fa-AF' : 'en-PK')
+  const areaServed = isAfghanistan ? 'AF' : 'PK'
+  const availableLanguage = isAfghanistan
+    ? locale === 'ps-AF'
+      ? ['Pashto', 'English']
+      : locale === 'en-AF'
+        ? ['English', 'Dari', 'Pashto']
+        : ['Dari', 'English']
+    : ['English', 'Urdu']
+
+  const defaultDesc = isAfghanistan
+    ? 'Petrol pump and fuel station management software for Afghanistan.'
+    : 'Official site for Petroleu — petrol pump and fuel station management software in Pakistan.'
+
+  const org = {
+    '@type': 'Organization',
+    '@id': orgId,
+    name: siteName,
+    url: pageUrl || origin,
+    logo: { '@type': 'ImageObject', url: logoUrl },
+    description:
+      description ||
+      (isAfghanistan
+        ? 'Fuel station management software for petrol pumps in Afghanistan.'
+        : 'Fuel station management software for petrol pumps in Pakistan.'),
+    ...(verifiedSameAs.length ? { sameAs: verifiedSameAs } : {}),
+  }
+
+  // PK-only contact / address — omit on AF rather than leaking Karachi/+92
+  if (!isAfghanistan) {
+    org.email = brand.salesEmail
+    org.telephone = brand.phoneTel
+    org.contactPoint = [
+      {
+        '@type': 'ContactPoint',
+        contactType: 'sales',
+        email: brand.salesEmail,
+        telephone: brand.phoneTel,
+        areaServed: 'PK',
+        availableLanguage: ['English', 'Urdu'],
+      },
+      {
+        '@type': 'ContactPoint',
+        contactType: 'customer support',
+        email: brand.supportEmail,
+        telephone: brand.phoneTel,
+        areaServed: 'PK',
+        availableLanguage: ['English', 'Urdu'],
+      },
+    ]
+    org.address = {
+      '@type': 'PostalAddress',
+      streetAddress: brand.addressPk,
+      addressLocality: 'Karachi',
+      addressRegion: 'Sindh',
+      addressCountry: 'PK',
+    }
+  } else {
+    org.contactPoint = [
+      {
+        '@type': 'ContactPoint',
+        contactType: 'sales',
+        areaServed: 'AF',
+        availableLanguage,
+      },
+    ]
+  }
+
+  const pricingPath = marketPath('/pricing', routePrefix)
 
   const graph = [
     {
       '@type': 'WebSite',
       '@id': websiteId,
-      url: baseUrl || url,
+      url: pageUrl || origin,
       name: siteName,
-      inLanguage: 'en-PK',
+      inLanguage,
       publisher: { '@id': orgId },
-      description:
-        description ||
-        'Official site for Petroleu — petrol pump and fuel station management software in Pakistan.',
+      description: description || defaultDesc,
     },
-    {
-      '@type': 'Organization',
-      '@id': orgId,
-      name: siteName,
-      url: baseUrl || url,
-      logo: { '@type': 'ImageObject', url: logoUrl },
-      description:
-        description || 'Fuel station management software for petrol pumps in Pakistan.',
-      email: brand.salesEmail,
-      telephone: brand.phoneTel,
-      contactPoint: [
-        {
-          '@type': 'ContactPoint',
-          contactType: 'sales',
-          email: brand.salesEmail,
-          telephone: brand.phoneTel,
-          areaServed: 'PK',
-          availableLanguage: ['English', 'Urdu'],
-        },
-        {
-          '@type': 'ContactPoint',
-          contactType: 'customer support',
-          email: brand.supportEmail,
-          telephone: brand.phoneTel,
-          areaServed: 'PK',
-          availableLanguage: ['English', 'Urdu'],
-        },
-      ],
-      address: {
-        '@type': 'PostalAddress',
-        streetAddress: brand.addressPk,
-        addressLocality: 'Karachi',
-        addressRegion: 'Sindh',
-        addressCountry: 'PK',
-      },
-      ...(verifiedSameAs.length ? { sameAs: verifiedSameAs } : {}),
-    },
+    org,
     {
       '@type': 'SoftwareApplication',
       '@id': appId,
@@ -81,12 +124,14 @@ export function MarketingJsonLd({
       provider: { '@id': orgId },
       offers: {
         '@type': 'Offer',
-        url: `${baseUrl}/pricing`,
-        priceCurrency: 'PKR',
+        url: `${origin}${pricingPath === '/' ? '/pricing' : pricingPath}`,
+        priceCurrency: isAfghanistan ? 'AFN' : 'PKR',
         availability: 'https://schema.org/InStock',
       },
     },
   ]
+
+  void market
 
   const payload = {
     '@context': 'https://schema.org',
@@ -103,14 +148,18 @@ export function MarketingJsonLd({
 
 /** Lightweight JSON-LD for inner marketing routes (uses `marketingPagesSeo`). */
 export function MarketingPageJsonLd({ path }) {
-  const normalized = (path || '/').replace(/\/+$/, '') || '/'
-  const cfg = marketingPagesSeo[normalized]
+  const { locale, routePrefix, isAfghanistan } = useMarketLocale()
+  const logical = stripMarketPrefix(path || '/')
+  const localized = marketPath(logical, routePrefix)
+  const normalized = (localized || '/').replace(/\/+$/, '') || '/'
+  const cfg = marketingPagesSeo[logical] || marketingPagesSeo[normalized]
   if (!cfg) return null
   const pageUrl = absoluteUrl(normalized === '/' ? '/' : normalized)
   const siteOrigin = SITE_ORIGIN.replace(/\/$/, '')
+  const homeUrl = absoluteUrl(routePrefix || '/')
 
   const breadcrumb =
-    normalized !== '/'
+    normalized !== (routePrefix || '/') && normalized !== '/'
       ? {
           '@type': 'BreadcrumbList',
           itemListElement: [
@@ -118,7 +167,7 @@ export function MarketingPageJsonLd({ path }) {
               '@type': 'ListItem',
               position: 1,
               name: 'Home',
-              item: siteOrigin,
+              item: homeUrl,
             },
             {
               '@type': 'ListItem',
@@ -136,7 +185,7 @@ export function MarketingPageJsonLd({ path }) {
       name: cfg.title,
       description: cfg.description,
       url: pageUrl,
-      inLanguage: 'en-PK',
+      inLanguage: locale || (isAfghanistan ? 'fa-AF' : 'en-PK'),
       isPartOf: {
         '@type': 'WebSite',
         name: 'Petroleu',
@@ -217,4 +266,3 @@ export function MarketingBlogPostingJsonLd({
     />
   )
 }
-
