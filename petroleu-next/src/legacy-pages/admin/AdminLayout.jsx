@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { adminGet, adminLogout } from '../../services/cmsAdminApi'
+import { adminGet, adminLogout, clearLegacyClientTokens } from '../../services/cmsAdminApi'
 import { AdminWorkspaceBar, AdminWorkspaceProvider } from '../../context/AdminWorkspaceContext'
 import AdminErrorBoundary from './AdminErrorBoundary'
 
@@ -53,6 +53,8 @@ export default function AdminLayout({ children }) {
   useEffect(() => {
     let cancelled = false
     async function boot() {
+      // Prefer HttpOnly cookie session; purge any legacy localStorage JWT.
+      clearLegacyClientTokens()
       try {
         const me = await adminGet('/me')
         if (!cancelled) {

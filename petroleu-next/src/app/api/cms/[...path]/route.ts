@@ -1,6 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { ensureSeedData } from '@/lib/storage/ensureSeed'
-import { findAll, findWhere, createRow, updateRow, deleteRow, replaceAll } from '@/lib/storage/jsonStore'
+import {
+  findAll,
+  findById,
+  findWhere,
+  createRow,
+  updateRow,
+  deleteRow,
+  replaceAll,
+} from '@/lib/storage/jsonStore'
 import {
   findUserByEmail,
   verifyPassword,
@@ -11,18 +19,71 @@ import {
   isCmsUser,
   normalizeRole,
 } from '@/lib/auth/session'
+import { isSuperAdmin } from '@/lib/auth/roles'
+import {
+  assertMarketLocaleAccess,
+  assertMarketAccess,
+  assertRecordMarketLocaleAccess,
+  assertQueryMarketLocaleAccess,
+  assertPatchMarketLocaleAccess,
+  filterRowsByMarketLocaleAccess,
+  hasGlobalMarketLocaleAccess,
+  type AccessResult,
+} from '@/lib/auth/marketLocaleAccess'
+import {
+  createPreviewToken,
+  verifyPreviewToken,
+  isPreviewResourceType,
+  type PreviewResourceType,
+} from '@/lib/auth/previewToken'
+import { isPubliclyVisibleRecord } from '@/lib/cms/publishedOnly'
 import { normalizeInquiryInput, normalizeInquiryRead } from '@/lib/inquiries/normalize'
 import {
   isEditorialPlaceholderText,
   scrubEditorialPlaceholders,
 } from '@/lib/cms/editorialPlaceholders'
+import {
+  validateUploadFileName,
+  validateUploadBuffer,
+  isPathInsideUploadRoot,
+} from '@/lib/media/uploadSecurity'
+import {
+  pickAllowedFields,
+  normalizeStatus,
+  normalizeMarketCode,
+  normalizeLocaleCode,
+  SECTION_MUTATION_FIELDS,
+  BLOG_MUTATION_FIELDS,
+  PAGE_MUTATION_FIELDS,
+  SEO_MUTATION_FIELDS,
+  isValidCmsId,
+  sanitizeNavigationMutation,
+  sanitizeSettingsMutation,
+  sanitizeMediaMutation,
+} from '@/lib/cms/mutationValidation'
+import { ADMIN_PASSWORD_MIN_LENGTH } from '@/lib/auth/secrets'
+import {
+  checkLoginRateLimit,
+  recordLoginFailure,
+  recordLoginSuccess,
+  clientIpFromHeaders,
+  LOGIN_RATE_LIMIT_MESSAGE,
+} from '@/lib/auth/loginRateLimit'
+import {
+  PREVIEW_REFERRER_POLICY,
+  redactPreviewTokenInText,
+  previewTokenLogSafe,
+} from '@/lib/auth/previewLogSafe'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-function withCmsCacheHeaders(res: NextResponse) {
+function withCmsCacheHeaders(res: NextResponse, extra?: Record<string, string>) {
   // Public + admin CMS JSON must reflect Publish immediately (no Next/CDN stale HTML/JSON).
   res.headers.set('Cache-Control', 'private, no-store, must-revalidate')
+  if (extra) {
+    for (const [k, v] of Object.entries(extra)) res.headers.set(k, v)
+  }
   return res
 }
 
@@ -32,10 +93,30 @@ function ok(data: unknown = null, message = 'OK', status = 200) {
   )
 }
 
-function fail(message: string, status = 400, errors: unknown = null) {
+function fail(
+  message: string,
+  status = 400,
+  errors: unknown = null,
+  extra: Record<string, unknown> = {},
+) {
   return withCmsCacheHeaders(
-    NextResponse.json({ success: false, message, errors, data: null }, { status }),
+    NextResponse.json(
+      {
+        success: false,
+        message,
+        errors,
+        data: null,
+        ...extra,
+      },
+      { status },
+    ),
   )
+}
+
+/** Safe error payload for unexpected storage/handler failures (no secrets/paths). */
+function failUnexpected(err: unknown, code: string) {
+  console.error(`[cms] ${code}`, err)
+  return fail('An unexpected error occurred', 500, null, { code })
 }
 
 type Section = {
@@ -74,7 +155,12 @@ function asNonEmptyString(value: unknown): string | null {
   return trimmed ? trimmed : null
 }
 
-/** Resolve a usable public image URL from section columns, data blob, or Media Library. */
+/** Resolve a usable public image URL from section columns, data blob, or Media Library.
+ * Schema-aware by section_key:
+ * - logo / feature:card / heading:logos → image_url only (never dashboard_image_url)
+ * - hero / heading:mobile / demo:* → image_url, then dashboard_image_url
+ * - other → image_url, then dashboard_image_url
+ */
 function resolveSectionImageUrl(
   s: Section,
   mediaById?: Map<number, MediaRow>,
@@ -84,16 +170,24 @@ function resolveSectionImageUrl(
     string,
     unknown
   >
-  const direct =
+  const key = String(s.section_key || '')
+  const blockDashboardAlias =
+    key === 'logo' || key === 'feature:card' || key === 'heading:logos' || key === 'stat'
+
+  const primary =
     asNonEmptyString(s.image_url) ||
     asNonEmptyString(data.image_url) ||
     asNonEmptyString(data.imageUrl) ||
     asNonEmptyString(data.image) ||
     asNonEmptyString(data.thumbnail) ||
-    asNonEmptyString(data.mediaUrl) ||
-    asNonEmptyString(data.dashboard_image_url) ||
-    asNonEmptyString(data.dashboardImageUrl)
-  if (direct) return direct
+    asNonEmptyString(data.mediaUrl)
+  if (primary) return primary
+
+  if (!blockDashboardAlias) {
+    const dash =
+      asNonEmptyString(data.dashboard_image_url) || asNonEmptyString(data.dashboardImageUrl)
+    if (dash) return dash
+  }
 
   const mediaIdRaw = s.image_media_id ?? data.image_media_id
   const mediaId = mediaIdRaw != null && mediaIdRaw !== '' ? Number(mediaIdRaw) : NaN
@@ -202,13 +296,23 @@ function sectionData(
     image_url: imageUrl,
     imageUrl: imageUrl,
     image: imageUrl,
-    dashboard_image_url: imageUrl,
+    // Only echo dashboard_image_url for sections that use dashboard imagery
+    ...(String(s.section_key || '') === 'logo' ||
+    String(s.section_key || '') === 'feature:card' ||
+    String(s.section_key || '') === 'heading:logos' ||
+    String(s.section_key || '') === 'stat'
+      ? {}
+      : { dashboard_image_url: imageUrl }),
     image_alt: s.image_alt || (typeof data.image_alt === 'string' ? data.image_alt : null),
     image_media_id: imageMediaId,
+    sort_order: s.sort_order,
+    section_key: s.section_key,
+    page_slug: s.page_slug,
+    market_code: s.market_code,
+    locale_code: s.locale_code,
+    translation_required: false,
     link_label: primary,
     link_url: s.link_url || (typeof data.cta_link === 'string' ? data.cta_link : null) || null,
-    sort_order: s.sort_order,
-    translation_required: false,
     cta_text: primary,
     cta_link: s.link_url || (typeof data.cta_link === 'string' ? data.cta_link : null) || null,
     cta2_text: secondary,
@@ -240,27 +344,44 @@ function hasImageUrl(item: Record<string, unknown> | null | undefined) {
   )
 }
 
-/** Fill missing feature-card images from the bound Home cards (same CMS Features editor). */
+/** Fill missing feature-card images from the bound Home cards (same CMS Features editor).
+ * Prefer stable identity: title match, then image_media_key / feature mockup key — never sort-only.
+ */
 function enrichFeatureCardsFromHome(
   pageItems: Record<string, unknown>[],
   homeItems: Record<string, unknown>[],
 ) {
   if (!pageItems.length || !homeItems.length) return pageItems
   const byTitle = new Map<string, Record<string, unknown>>()
-  const bySort = new Map<number, Record<string, unknown>>()
+  const byMediaKey = new Map<string, Record<string, unknown>>()
   for (const home of homeItems) {
     const title = asNonEmptyString(home.title)
     if (title) byTitle.set(title.toLowerCase(), home)
-    const sort = Number(home.sort_order)
-    if (Number.isFinite(sort)) bySort.set(sort, home)
+    const data =
+      home.data && typeof home.data === 'object' && !Array.isArray(home.data)
+        ? (home.data as Record<string, unknown>)
+        : {}
+    const mediaKey =
+      asNonEmptyString(data.image_media_key) ||
+      asNonEmptyString(data.media_key) ||
+      asNonEmptyString(data.source_key)
+    if (mediaKey) byMediaKey.set(mediaKey, home)
   }
   return pageItems.map((item) => {
     if (hasImageUrl(item)) return item
     const title = asNonEmptyString(item.title)
-    const sort = Number(item.sort_order)
+    const data =
+      item.data && typeof item.data === 'object' && !Array.isArray(item.data)
+        ? (item.data as Record<string, unknown>)
+        : {}
+    const mediaKey =
+      asNonEmptyString(data.image_media_key) ||
+      asNonEmptyString(data.media_key) ||
+      asNonEmptyString(data.source_key)
     const donor =
       (title && byTitle.get(title.toLowerCase())) ||
-      (Number.isFinite(sort) ? bySort.get(sort) : undefined)
+      (mediaKey && byMediaKey.get(mediaKey)) ||
+      undefined
     if (!donor || !hasImageUrl(donor)) return item
     const imageUrl =
       asNonEmptyString(donor.image_url) ||
@@ -269,10 +390,9 @@ function enrichFeatureCardsFromHome(
     return {
       ...item,
       image_url: imageUrl,
-      imageUrl,
+      imageUrl: imageUrl,
       image: imageUrl,
-      image_alt: item.image_alt || donor.image_alt || null,
-      image_media_id: item.image_media_id ?? donor.image_media_id ?? null,
+      image_alt: asNonEmptyString(item.image_alt) || asNonEmptyString(donor.image_alt) || title,
     }
   })
 }
@@ -313,8 +433,7 @@ async function listTestimonials(market: string, locale: string) {
         s.section_key === 'testimonial' &&
         s.market_code === market &&
         s.locale_code === locale &&
-        s.status === 'published' &&
-        s.is_enabled !== false,
+        isPubliclyVisibleRecord(s),
     )
     .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
 
@@ -360,8 +479,7 @@ async function listSections(market: string, locale: string, pageSlug: string, se
         s.section_key === sectionKey &&
         s.market_code === market &&
         s.locale_code === locale &&
-        s.status === 'published' &&
-        s.is_enabled !== false,
+        isPubliclyVisibleRecord(s),
     )
     .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
   return batch.map((s) => sectionData(s, mediaById, mediaByKey))
@@ -377,8 +495,7 @@ async function listPageSections(market: string, locale: string, pageSlug: string
         s.page_slug === pageSlug &&
         s.market_code === market &&
         s.locale_code === locale &&
-        s.status === 'published' &&
-        s.is_enabled !== false,
+        isPubliclyVisibleRecord(s),
     )
     .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
   return batch.map((s) => ({
@@ -388,12 +505,45 @@ async function listPageSections(market: string, locale: string, pageSlug: string
   }))
 }
 
-async function requireAdmin(req?: NextRequest) {
-  const auth = req?.headers.get('authorization')
-  const user = await getSessionUser(auth)
+const PREVIEW_COLLECTION: Record<PreviewResourceType, string> = {
+  page: 'pages',
+  section: 'sections',
+  'blog-post': 'blog-posts',
+  navigation: 'navigation',
+  seo: 'seo',
+}
+
+async function loadPreviewRecord(resource: PreviewResourceType, id: string) {
+  return findById<{ id: string | number } & Record<string, unknown>>(
+    PREVIEW_COLLECTION[resource],
+    id,
+  )
+}
+
+async function requireAdmin(_req?: NextRequest) {
+  void _req
+  // Cookie-only session (HttpOnly). Bearer Authorization is not accepted.
+  const user = await getSessionUser()
   if (!user || !isCmsUser(user.role)) return null
   return user
 }
+
+function accessDenied(access: Extract<AccessResult, { ok: false }>) {
+  return fail(access.message, access.status)
+}
+
+/** Content collections that carry market_code / locale_code. */
+const SCOPED_COLLECTIONS = new Set([
+  'pages',
+  'sections',
+  'navigation',
+  'settings',
+  'seo',
+  'media',
+  'inquiries',
+  'blog-posts',
+  'blog-categories',
+])
 
 export async function GET(
   req: NextRequest,
@@ -404,6 +554,81 @@ export async function GET(
   const parts = path
   const join = parts.join('/')
   const { market, locale } = ctx(req)
+
+  // Signed draft preview (public URL + cryptographic token). Never serves drafts without a valid token.
+  if (join === 'draft-preview') {
+    const token = req.nextUrl.searchParams.get('token') || ''
+    // Never log full preview tokens (query strings may appear in error contexts).
+    if (!token) {
+      console.warn('[cms] draft-preview rejected', { reason: 'missing token' })
+    }
+    const verified = await verifyPreviewToken(token)
+    if (!verified.ok) {
+      console.warn('[cms] draft-preview rejected', {
+        reason: verified.reason,
+        token: previewTokenLogSafe(token),
+        path: redactPreviewTokenInText(req.nextUrl.pathname + req.nextUrl.search),
+      })
+      return withCmsCacheHeaders(fail('Forbidden: invalid or missing preview token', 403), {
+        'Referrer-Policy': PREVIEW_REFERRER_POLICY,
+      })
+    }
+    const { claims } = verified
+    const row = await loadPreviewRecord(claims.resource, claims.id)
+    if (!row) {
+      return withCmsCacheHeaders(fail('Not found', 404), {
+        'Referrer-Policy': PREVIEW_REFERRER_POLICY,
+      })
+    }
+    const rowMarket = String(row.market_code ?? row.market ?? '').trim()
+    const rowLocale = String(row.locale_code ?? row.locale ?? '').trim()
+    if (rowMarket !== claims.market || rowLocale !== claims.locale) {
+      return withCmsCacheHeaders(
+        fail('Forbidden: preview token does not match record scope', 403),
+        { 'Referrer-Policy': PREVIEW_REFERRER_POLICY },
+      )
+    }
+    // Optional expect re-check against query (if present) to reject URL tampering
+    const qMarket = req.nextUrl.searchParams.get('market')
+    const qLocale = req.nextUrl.searchParams.get('locale')
+    const qId = req.nextUrl.searchParams.get('id')
+    const qResource = req.nextUrl.searchParams.get('resource')
+    if (qMarket && qMarket !== claims.market) {
+      return withCmsCacheHeaders(fail('Forbidden: market mismatch', 403), {
+        'Referrer-Policy': PREVIEW_REFERRER_POLICY,
+      })
+    }
+    if (qLocale && qLocale !== claims.locale) {
+      return withCmsCacheHeaders(fail('Forbidden: locale mismatch', 403), {
+        'Referrer-Policy': PREVIEW_REFERRER_POLICY,
+      })
+    }
+    if (qId && String(qId) !== claims.id) {
+      return withCmsCacheHeaders(fail('Forbidden: id mismatch', 403), {
+        'Referrer-Policy': PREVIEW_REFERRER_POLICY,
+      })
+    }
+    if (qResource && qResource !== claims.resource) {
+      return withCmsCacheHeaders(fail('Forbidden: resource mismatch', 403), {
+        'Referrer-Policy': PREVIEW_REFERRER_POLICY,
+      })
+    }
+
+    let payload: unknown = row
+    if (claims.resource === 'section') {
+      const { mediaById, mediaByKey } = await loadMediaIndexes()
+      payload = {
+        ...row,
+        public_payload: sectionData(row as unknown as Section, mediaById, mediaByKey),
+        draft_preview: true,
+      }
+    } else {
+      payload = { ...row, draft_preview: true }
+    }
+    return withCmsCacheHeaders(ok(payload, 'Draft preview'), {
+      'Referrer-Policy': PREVIEW_REFERRER_POLICY,
+    })
+  }
 
   // Public
   if (join === 'markets') {
@@ -527,8 +752,7 @@ export async function GET(
           p.slug === slug &&
           p.market_code === step.market &&
           p.locale_code === step.locale &&
-          p.status === 'published' &&
-          p.is_enabled !== false,
+          isPubliclyVisibleRecord(p),
       )
       if (hit) {
         pageMeta = hit
@@ -571,8 +795,7 @@ export async function GET(
           r.market_code === market &&
           r.locale_code === locale &&
           r.location === location &&
-          r.status === 'published' &&
-          r.is_enabled !== false,
+          isPubliclyVisibleRecord(r),
       )
       .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
     return ok(batch)
@@ -586,7 +809,7 @@ export async function GET(
           r.market_code === step.market &&
           r.locale_code === step.locale &&
           r.path === p &&
-          r.status === 'published',
+          isPubliclyVisibleRecord(r),
       )
       if (row) return ok(row)
     }
@@ -601,7 +824,7 @@ export async function GET(
       show_on_resources?: boolean
     }>('blog-posts')
     let list = rows.filter(
-      (r) => r.market_code === market && r.locale_code === locale && r.status === 'published',
+      (r) => r.market_code === market && r.locale_code === locale && isPubliclyVisibleRecord(r),
     )
     if (req.nextUrl.searchParams.get('homepage') === 'true' || req.nextUrl.searchParams.get('homepage') === '1') {
       list = list.filter((r) => r.show_on_homepage)
@@ -617,7 +840,12 @@ export async function GET(
       market_code: string
       locale_code: string
       status?: string
-    }>('blog-posts', (r) => r.slug === parts[1] && r.market_code === market && r.locale_code === locale && r.status === 'published')
+    }>('blog-posts', (r) =>
+      r.slug === parts[1] &&
+      r.market_code === market &&
+      r.locale_code === locale &&
+      isPubliclyVisibleRecord(r),
+    )
     if (!rows[0]) return fail('Not found', 404)
     return ok(rows[0])
   }
@@ -646,20 +874,58 @@ export async function GET(
       users: 'users',
     }
     if (resource === 'dashboard') {
-      const sections = await findAll('sections')
-      const pages = await findAll('pages')
-      const inquiries = await findAll<{ status?: string }>('inquiries')
+      const sections = filterRowsByMarketLocaleAccess(
+        user,
+        (await findAll('sections')) as Record<string, unknown>[],
+      )
+      const pages = filterRowsByMarketLocaleAccess(
+        user,
+        (await findAll('pages')) as Record<string, unknown>[],
+      )
+      const inquiries = filterRowsByMarketLocaleAccess(
+        user,
+        (await findAll<{ status?: string } & Record<string, unknown>>('inquiries')) as Record<
+          string,
+          unknown
+        >[],
+      )
+      const blog = filterRowsByMarketLocaleAccess(
+        user,
+        (await findAll('blog-posts')) as Record<string, unknown>[],
+      )
+      const media = filterRowsByMarketLocaleAccess(
+        user,
+        (await findAll('media')) as Record<string, unknown>[],
+      )
+      const markets = await findAll<{ code?: string }>('markets')
+      const visibleMarkets = hasGlobalMarketLocaleAccess(user)
+        ? markets
+        : markets.filter((m) => assertMarketAccess(user, String(m.code || '')).ok)
       return ok({
         pages: pages.length,
         sections: sections.length,
         inquiries_new: inquiries.filter((i) => i.status === 'new').length,
-        markets: (await findAll('markets')).length,
-        blog_posts: (await findAll('blog-posts')).length,
-        media: (await findAll('media')).length,
+        markets: visibleMarkets.length,
+        blog_posts: blog.length,
+        media: media.length,
       })
     }
-    if (resource === 'blog' && parts[2] === 'posts') return ok(await findAll('blog-posts'))
-    if (resource === 'blog' && parts[2] === 'categories') return ok(await findAll('blog-categories'))
+    if (resource === 'blog' && parts[2] === 'posts') {
+      return ok(
+        filterRowsByMarketLocaleAccess(
+          user,
+          (await findAll('blog-posts')) as Record<string, unknown>[],
+        ),
+      )
+    }
+    if (resource === 'blog' && parts[2] === 'categories') {
+      return ok(
+        filterRowsByMarketLocaleAccess(
+          user,
+          (await findAll('blog-categories')) as Record<string, unknown>[],
+        ),
+      )
+    }
     if (resource === 'pages') {
       let rows = (await findAll('pages')) as Record<string, unknown>[]
       const group = req.nextUrl.searchParams.get('group')
@@ -668,6 +934,10 @@ export async function GET(
       const q = req.nextUrl.searchParams.get('q')
       const status = req.nextUrl.searchParams.get('status')
       const grouped = group === '1' || group === 'true'
+
+      const queryAccess = assertQueryMarketLocaleAccess(user, m, l)
+      if (!queryAccess.ok) return accessDenied(queryAccess)
+      rows = filterRowsByMarketLocaleAccess(user, rows)
 
       if (grouped) {
         if (m) rows = rows.filter((r) => r.market_code === m)
@@ -745,6 +1015,8 @@ export async function GET(
       const rows = await findAll<Section>('sections')
       const row = rows.find((r) => String(r.id) === String(parts[2]))
       if (!row) return fail('Not found', 404)
+      const recordAccess = assertRecordMarketLocaleAccess(user, row as unknown as Record<string, unknown>)
+      if (!recordAccess.ok) return accessDenied(recordAccess)
       const { mediaById, mediaByKey } = await loadMediaIndexes()
       return ok({
         ...row,
@@ -762,10 +1034,8 @@ export async function GET(
       if (parts[2] && !parts[3]) {
         const row = rows.find((r) => String(r.id) === String(parts[2]))
         if (!row) return fail('Not found', 404)
-        if (resource === 'inquiries') {
-          return ok(normalizeInquiryRead(row))
-        }
         if (resource === 'users') {
+          if (!isSuperAdmin(user.role)) return fail('Forbidden', 403)
           const { passwordHash, ...rest } = row
           void passwordHash
           return ok({
@@ -775,11 +1045,51 @@ export async function GET(
             assigned_locales: row.assignedLocales ?? row.assigned_locales ?? null,
           })
         }
+        if (resource === 'markets') {
+          const marketAccess = assertMarketAccess(user, String(row.code || ''))
+          if (!marketAccess.ok) return accessDenied(marketAccess)
+          return ok(row)
+        }
+        if (resource === 'locales') {
+          // Locale catalog entries are visible when the locale is assigned (or super_admin).
+          if (!hasGlobalMarketLocaleAccess(user)) {
+            const locales = user.assignedLocales ?? []
+            if (!Array.isArray(locales) || !locales.map(String).includes(String(row.code || ''))) {
+              return fail('Forbidden', 403)
+            }
+          }
+          return ok(row)
+        }
+        if (SCOPED_COLLECTIONS.has(map[resource])) {
+          const recordAccess = assertRecordMarketLocaleAccess(user, row)
+          if (!recordAccess.ok) return accessDenied(recordAccess)
+        }
+        if (resource === 'inquiries') {
+          return ok(normalizeInquiryRead(row))
+        }
         return ok(row)
       }
 
       const m = req.nextUrl.searchParams.get('market')
       const l = req.nextUrl.searchParams.get('locale')
+      const queryAccess = assertQueryMarketLocaleAccess(user, m, l)
+      if (!queryAccess.ok) return accessDenied(queryAccess)
+
+      if (resource === 'users') {
+        if (!isSuperAdmin(user.role)) return fail('Forbidden', 403)
+      } else if (resource === 'markets') {
+        if (!hasGlobalMarketLocaleAccess(user)) {
+          rows = rows.filter((r) => assertMarketAccess(user, String(r.code || '')).ok)
+        }
+      } else if (resource === 'locales') {
+        if (!hasGlobalMarketLocaleAccess(user)) {
+          const allowed = new Set((user.assignedLocales ?? []).map((x) => String(x)))
+          rows = rows.filter((r) => allowed.has(String(r.code || '')))
+        }
+      } else if (SCOPED_COLLECTIONS.has(map[resource])) {
+        rows = filterRowsByMarketLocaleAccess(user, rows)
+      }
+
       if (m) rows = rows.filter((r) => r.market_code === m)
       if (l) rows = rows.filter((r) => r.locale_code === l)
       if (resource === 'sections') {
@@ -832,33 +1142,49 @@ export async function POST(
     const form = await req.formData()
     const file = form.get('file')
     if (!(file instanceof File)) return fail('File is required', 422)
-    const allowed = /\.(png|jpe?g|webp|gif|mp4|pdf|svg)$/i
-    const original = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
-    if (!allowed.test(original)) return fail('Unsupported file type', 422)
+    const marketCode = String(form.get('market_code') || '').trim()
+    const localeCode = String(form.get('locale_code') || '').trim()
+    if (localeCode) {
+      const scope = assertMarketLocaleAccess(admin, marketCode, localeCode)
+      if (!scope.ok) return accessDenied(scope)
+    } else {
+      const scope = assertMarketAccess(admin, marketCode || 'pk')
+      if (!scope.ok) return accessDenied(scope)
+    }
+    const nameCheck = validateUploadFileName(file.name)
+    if (!nameCheck.ok) return fail(nameCheck.message, nameCheck.status)
+    // Reject oversized bodies before buffering the entire file when Content-Length is present.
+    const declaredLen = Number(req.headers.get('content-length') || 0)
+    if (declaredLen > 0 && declaredLen > nameCheck.maxBytes + 64 * 1024) {
+      return fail('File too large', 413)
+    }
+    const buf = Buffer.from(await file.arrayBuffer())
+    const contentCheck = validateUploadBuffer(buf, nameCheck)
+    if (!contentCheck.ok) return fail(contentCheck.message, contentCheck.status)
     const { promises: fs } = await import('fs')
     const pathMod = await import('path')
     const uploadRoot =
       process.env.CMS_UPLOAD_DIR || pathMod.join(process.cwd(), 'storage', 'uploads')
     await fs.mkdir(uploadRoot, { recursive: true })
     const stamp = Date.now()
-    const safeName = `${stamp}-${original}`
+    const safeName = `${stamp}-${contentCheck.safeBaseName}`
     const dest = pathMod.join(uploadRoot, safeName)
     const resolved = pathMod.resolve(dest)
-    if (!resolved.startsWith(pathMod.resolve(uploadRoot))) return fail('Invalid path', 403)
-    const buf = Buffer.from(await file.arrayBuffer())
+    if (!isPathInsideUploadRoot(resolved, uploadRoot)) return fail('Invalid path', 403)
     await fs.writeFile(resolved, buf)
     const url = `/uploads/${safeName}`
     const row = await createRow('media', {
       url,
       path: safeName,
-      filename: original,
-      mime_type: file.type || 'application/octet-stream',
+      filename: contentCheck.safeBaseName,
+      mime_type: contentCheck.mime,
       size: buf.length,
-      alt_text: String(form.get('alt_text') || ''),
-      caption: String(form.get('caption') || ''),
-      title: String(form.get('title') || ''),
-      poster_url: String(form.get('poster_url') || '') || null,
-      market_code: String(form.get('market_code') || 'pk'),
+      alt_text: String(form.get('alt_text') || '').slice(0, 500),
+      caption: String(form.get('caption') || '').slice(0, 2000),
+      title: String(form.get('title') || '').slice(0, 500),
+      poster_url: String(form.get('poster_url') || '').slice(0, 2000) || null,
+      market_code: marketCode || 'pk',
+      ...(localeCode ? { locale_code: localeCode } : {}),
       created_at: new Date().toISOString(),
     } as never)
     return ok(row, 'Uploaded', 201)
@@ -889,38 +1215,53 @@ export async function POST(
     try {
       const email = String(body.email || '').trim()
       const password = String(body.password || '')
+      const ip = clientIpFromHeaders(req.headers)
       if (!email || !password) {
         return fail('Email and password are required.', 400, {
           email: ['Email and password are required.'],
         })
       }
+      const limited = checkLoginRateLimit({ ip, email })
+      if (!limited.ok) {
+        const res = fail(LOGIN_RATE_LIMIT_MESSAGE, 429)
+        res.headers.set('Retry-After', String(limited.retryAfterSec))
+        return res
+      }
       const user = await findUserByEmail(email)
+      // Uniform failure path — do not reveal whether the account exists.
+      const genericAuthFail = () => {
+        const after = recordLoginFailure({ ip, email })
+        if (!after.ok) {
+          const res = fail(LOGIN_RATE_LIMIT_MESSAGE, 429)
+          res.headers.set('Retry-After', String(after.retryAfterSec))
+          return res
+        }
+        return fail('Unable to sign in. Please check your credentials.', 401)
+      }
       if (!user?.passwordHash) {
-        return fail('Unable to sign in. Please check your credentials.', 401, {
-          email: ['The provided credentials are incorrect.'],
-        })
+        return genericAuthFail()
       }
       const passOk = await verifyPassword(password, user.passwordHash)
-      if (!user.isActive || !isCmsUser(user.role) || !passOk) {
-        return fail('Unable to sign in. Please check your credentials.', 401, {
-          email: ['The provided credentials are incorrect.'],
-        })
+      const role = normalizeRole(user.role)
+      if (!user.isActive || !role || !isCmsUser(user.role) || !passOk) {
+        return genericAuthFail()
       }
       const token = await createSessionToken(user)
       try {
         await setSessionCookie(token)
       } catch (cookieErr) {
         console.error('[cms] setSessionCookie failed', cookieErr)
-        // Token still returned for Bearer auth (admin client stores it)
+        return fail('Unable to establish a secure session. Please try again.', 500)
       }
+      recordLoginSuccess({ ip, email })
+      // Cookie-only browser session — never return JWT for localStorage/Bearer storage.
       return ok(
         {
-          token,
           user: {
             id: user.id,
             name: user.name,
             email: user.email,
-            role: normalizeRole(user.role),
+            role,
             assigned_markets: user.assignedMarkets ?? null,
             assigned_locales: user.assignedLocales ?? null,
           },
@@ -953,23 +1294,102 @@ export async function POST(
     media: 'media',
   }
   if (resource === 'blog' && path[2] === 'posts') {
-    const row = await createRow('blog-posts', body as never)
+    const scope = assertMarketLocaleAccess(
+      admin,
+      String(body.market_code || ''),
+      String(body.locale_code || ''),
+    )
+    if (!scope.ok) return accessDenied(scope)
+    const market = normalizeMarketCode(body.market_code)
+    const locale = normalizeLocaleCode(body.locale_code)
+    if (!market || !locale) return fail('Invalid market_code or locale_code', 422)
+    if (body.status != null && !normalizeStatus(body.status)) {
+      return fail('Invalid status', 422)
+    }
+    const payload = {
+      ...pickAllowedFields(body, BLOG_MUTATION_FIELDS),
+      market_code: market,
+      locale_code: locale,
+    }
+    const row = await createRow('blog-posts', payload as never)
     return ok(row, 'Created', 201)
   }
   if (resource === 'blog' && path[2] === 'categories') {
-    const row = await createRow('blog-categories', body as never)
+    const scope = assertMarketLocaleAccess(
+      admin,
+      String(body.market_code || ''),
+      String(body.locale_code || ''),
+    )
+    if (!scope.ok) return accessDenied(scope)
+    const market = normalizeMarketCode(body.market_code)
+    const locale = normalizeLocaleCode(body.locale_code)
+    if (!market || !locale) return fail('Invalid market_code or locale_code', 422)
+    const payload = {
+      name: body.name,
+      slug: body.slug,
+      market_code: market,
+      locale_code: locale,
+      status: body.status != null ? normalizeStatus(body.status) : undefined,
+    }
+    Object.keys(payload).forEach((k) => (payload as Record<string, unknown>)[k] === undefined && delete (payload as Record<string, unknown>)[k])
+    const row = await createRow('blog-categories', payload as never)
     return ok(row, 'Created', 201)
   }
 
   if (resource === 'users' && path[2] && path[3] === 'reset-link') {
-    return ok({ email: 'out-of-band', token: `reset-${path[2]}-${Date.now()}` }, 'Reset token created')
+    if (!isSuperAdmin(admin.role)) return fail('Forbidden', 403)
+    // Password reset is out-of-band; never return a forgeable token string.
+    return ok({ delivered: 'out-of-band' }, 'Reset requested')
+  }
+
+  // Mint short-lived signed draft preview token (binds resource + market + locale from stored record).
+  if (resource === 'preview-token') {
+    const resourceType = String(body.resource || body.type || '')
+    const id = body.id
+    if (!isPreviewResourceType(resourceType) || id == null || String(id).trim() === '') {
+      return fail('resource and id are required', 422)
+    }
+    const row = await loadPreviewRecord(resourceType, String(id))
+    if (!row) return fail('Not found', 404)
+    const scope = assertRecordMarketLocaleAccess(admin, row)
+    if (!scope.ok) return accessDenied(scope)
+    const marketCode = String(row.market_code ?? row.market ?? '').trim()
+    const localeCode = String(row.locale_code ?? row.locale ?? '').trim()
+    if (!marketCode || !localeCode) {
+      return fail('Record missing market/locale for preview', 422)
+    }
+    try {
+      const minted = await createPreviewToken({
+        resource: resourceType,
+        id: row.id,
+        market: marketCode,
+        locale: localeCode,
+      })
+      return ok(
+        {
+          token: minted.token,
+          expires_at: minted.expiresAt,
+          resource: resourceType,
+          id: String(row.id),
+          market: marketCode,
+          locale: localeCode,
+          preview_path: `/api/cms/draft-preview?token=${encodeURIComponent(minted.token)}`,
+        },
+        'Preview token created',
+        201,
+      )
+    } catch {
+      return fail('Preview signing is not configured', 503)
+    }
   }
 
   if (resource === 'change-password') {
     const current = String(body.current_password || '')
     const next = String(body.password || '')
     const confirm = String(body.password_confirmation || '')
-    if (!current || !next || next.length < 8) return fail('Invalid password', 422)
+    if (!current || !next || next.length < ADMIN_PASSWORD_MIN_LENGTH) {
+      return fail(`Invalid password (min ${ADMIN_PASSWORD_MIN_LENGTH} characters)`, 422)
+    }
     if (next !== confirm) return fail('Password confirmation mismatch', 422)
     const full = await findUserByEmail(admin.email)
     if (!full || !(await verifyPassword(current, full.passwordHash))) {
@@ -981,20 +1401,31 @@ export async function POST(
   }
 
   if (resource === 'users' && !path[2]) {
-    const email = String(body.email || '')
+    if (!isSuperAdmin(admin.role)) return fail('Forbidden', 403)
+    const email = String(body.email || '').trim().toLowerCase()
     const password = String(body.password || '')
-    if (!email || !password || password.length < 8) return fail('Email and password required', 422)
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return fail('Valid email required', 422)
+    }
+    if (!password || password.length < ADMIN_PASSWORD_MIN_LENGTH) {
+      return fail(`Email and password required (min ${ADMIN_PASSWORD_MIN_LENGTH} characters)`, 422)
+    }
     if (password !== String(body.password_confirmation || password)) {
       return fail('Password confirmation mismatch', 422)
     }
     const existing = await findUserByEmail(email)
     if (existing) return fail('Email already exists', 422)
+    if (body.role == null || String(body.role).trim() === '') {
+      return fail('Role is required', 422)
+    }
+    const role = normalizeRole(String(body.role))
+    if (!role) return fail('Invalid role', 422)
     const { hashPassword } = await import('@/lib/auth/session')
     const row = await createRow('users', {
       name: String(body.name || email),
       email,
       passwordHash: await hashPassword(password),
-      role: normalizeRole(String(body.role || 'editor')),
+      role,
       isActive: body.is_active !== false && body.isActive !== false,
       assignedMarkets: (body.assigned_markets as string[] | null) ?? null,
       assignedLocales: (body.assigned_locales as string[] | null) ?? null,
@@ -1016,18 +1447,47 @@ export async function POST(
   if (resource === 'settings' || resource === 'seo') {
     // upsert by natural key
     const file = resource === 'settings' ? 'settings' : 'seo'
+    let upsertBody: Record<string, unknown>
+    if (resource === 'settings') {
+      const sanitized = sanitizeSettingsMutation(body)
+      if (!sanitized.ok) return fail(sanitized.message, 422)
+      upsertBody = sanitized.data
+    } else {
+      const market = normalizeMarketCode(body.market_code)
+      const locale = normalizeLocaleCode(body.locale_code)
+      if (!market || !locale) return fail('Invalid market_code or locale_code', 422)
+      upsertBody = {
+        ...pickAllowedFields(body, SEO_MUTATION_FIELDS),
+        market_code: market,
+        locale_code: locale,
+      }
+    }
+    const createScope =
+      upsertBody.locale_code == null || upsertBody.locale_code === ''
+        ? assertMarketAccess(admin, String(upsertBody.market_code || ''))
+        : assertMarketLocaleAccess(
+            admin,
+            String(upsertBody.market_code || ''),
+            String(upsertBody.locale_code || ''),
+          )
+    if (!createScope.ok) return accessDenied(createScope)
     const rows = await findAll<Record<string, unknown>>(file)
     if (resource === 'settings') {
       const idx = rows.findIndex(
-        (r) => r.market_code === body.market_code && r.key === body.key && (r.locale_code || null) === (body.locale_code || null),
+        (r) =>
+          r.market_code === upsertBody.market_code &&
+          r.key === upsertBody.key &&
+          (r.locale_code || null) === (upsertBody.locale_code || null),
       )
       if (idx >= 0) {
-        rows[idx] = { ...rows[idx], ...body }
+        const existingAccess = assertRecordMarketLocaleAccess(admin, rows[idx])
+        if (!existingAccess.ok) return accessDenied(existingAccess)
+        rows[idx] = { ...rows[idx], ...upsertBody }
         await replaceAll(file, rows)
         return ok(rows[idx])
       }
     }
-    const row = await createRow(file, body as never)
+    const row = await createRow(file, upsertBody as never)
     return ok(row, 'Created', 201)
   }
 
@@ -1040,29 +1500,53 @@ export async function POST(
     for (const item of items) {
       const row = byId.get(String(item.id))
       if (!row) continue
+      const scope = assertRecordMarketLocaleAccess(admin, row as unknown as Record<string, unknown>)
+      if (!scope.ok) return accessDenied(scope)
       row.sort_order = Number(item.sort_order) || 0
     }
     await replaceAll('sections', rows)
     return ok({ updated: items.length }, 'Reordered')
   }
   if (resource === 'sections' && path[3] === 'publish') {
-    const id = path[2]
-    const row = await updateRow('sections', id, {
-      status: 'published',
-      published_at: new Date().toISOString(),
-    })
-    return row ? ok(row, 'Published successfully.') : fail('Not found', 404)
+    try {
+      const id = path[2]
+      const existing = await findById<Section>('sections', id)
+      if (!existing) {
+        return fail('Not found', 404, null, { code: 'SECTION_NOT_FOUND', details: { id: String(id) } })
+      }
+      const scope = assertRecordMarketLocaleAccess(admin, existing as unknown as Record<string, unknown>)
+      if (!scope.ok) return accessDenied(scope)
+      const row = await updateRow('sections', id, {
+        status: 'published',
+        published_at: new Date().toISOString(),
+      })
+      return row
+        ? ok(row, 'Published successfully.')
+        : fail('Not found', 404, null, { code: 'SECTION_NOT_FOUND', details: { id: String(id) } })
+    } catch (err) {
+      return failUnexpected(err, 'CMS_PUBLISH_FAILED')
+    }
   }
   if (resource === 'sections' && path[3] === 'unpublish') {
-    const id = path[2]
-    const row = await updateRow('sections', id, { status: 'draft', published_at: null })
-    return row ? ok(row, 'Unpublished') : fail('Not found', 404)
+    try {
+      const id = path[2]
+      const existing = await findById<Section>('sections', id)
+      if (!existing) return fail('Not found', 404)
+      const scope = assertRecordMarketLocaleAccess(admin, existing as unknown as Record<string, unknown>)
+      if (!scope.ok) return accessDenied(scope)
+      const row = await updateRow('sections', id, { status: 'draft', published_at: null })
+      return row ? ok(row, 'Unpublished') : fail('Not found', 404)
+    } catch (err) {
+      return failUnexpected(err, 'CMS_UNPUBLISH_FAILED')
+    }
   }
   if (resource === 'sections' && path[3] === 'duplicate') {
     const id = path[2]
     const rows = await findAll<Section>('sections')
     const source = rows.find((r) => String(r.id) === String(id))
     if (!source) return fail('Not found', 404)
+    const scope = assertRecordMarketLocaleAccess(admin, source as unknown as Record<string, unknown>)
+    if (!scope.ok) return accessDenied(scope)
     const { id: _omit, ...rest } = source
     void _omit
     const row = await createRow('sections', {
@@ -1076,8 +1560,68 @@ export async function POST(
 
   // Create only at collection root (e.g. POST /admin/sections) — never for /:id/* actions.
   if (collectionMap[resource] && !path[2]) {
-    const row = await createRow(collectionMap[resource], body as never)
-    return ok(row, 'Created', 201)
+    try {
+      if (resource === 'markets' || resource === 'locales') {
+        if (!isSuperAdmin(admin.role)) return fail('Forbidden', 403)
+      } else if (SCOPED_COLLECTIONS.has(collectionMap[resource])) {
+        const marketCode = String(body.market_code || '').trim()
+        const localeCode = String(body.locale_code || '').trim()
+        if (resource === 'media' && marketCode && !localeCode) {
+          const scope = assertMarketAccess(admin, marketCode)
+          if (!scope.ok) return accessDenied(scope)
+        } else {
+          const scope = assertMarketLocaleAccess(admin, marketCode, localeCode)
+          if (!scope.ok) return accessDenied(scope)
+        }
+      }
+
+      let createBody: Record<string, unknown> = body
+      if (resource === 'sections') {
+        const marketCode = normalizeMarketCode(body.market_code)
+        const localeCode = normalizeLocaleCode(body.locale_code)
+        if (!marketCode || !localeCode) {
+          return fail('market_code and locale_code are required', 422, {
+            market_code: !marketCode ? ['required'] : undefined,
+            locale_code: !localeCode ? ['required'] : undefined,
+          })
+        }
+        if (body.status != null && !normalizeStatus(body.status)) {
+          return fail('Invalid status', 422)
+        }
+        if (body.data != null && typeof body.data !== 'object') {
+          return fail('Invalid section data payload', 422, { data: ['must be an object or array'] })
+        }
+        createBody = {
+          ...pickAllowedFields(body, SECTION_MUTATION_FIELDS),
+          market_code: marketCode,
+          locale_code: localeCode,
+        }
+      } else if (resource === 'pages') {
+        const marketCode = normalizeMarketCode(body.market_code)
+        const localeCode = normalizeLocaleCode(body.locale_code)
+        if (!marketCode || !localeCode) {
+          return fail('Invalid market_code or locale_code', 422)
+        }
+        if (body.status != null && !normalizeStatus(body.status)) {
+          return fail('Invalid status', 422)
+        }
+        createBody = {
+          ...pickAllowedFields(body, PAGE_MUTATION_FIELDS),
+          market_code: marketCode,
+          locale_code: localeCode,
+        }
+      } else if (resource === 'navigation') {
+        const sanitized = sanitizeNavigationMutation(body, { requireMarketLocale: true })
+        if (!sanitized.ok) return fail(sanitized.message, 422)
+        if (!sanitized.data.location) return fail('location is required', 422)
+        if (!sanitized.data.label) return fail('label is required', 422)
+        createBody = sanitized.data
+      }
+      const row = await createRow(collectionMap[resource], createBody as never)
+      return ok(row, 'Created', 201)
+    } catch (err) {
+      return failUnexpected(err, 'CMS_POST_CREATE_FAILED')
+    }
   }
 
   return fail('Not found', 404)
@@ -1087,76 +1631,188 @@ export async function PUT(
   req: NextRequest,
   ctxParams: { params: Promise<{ path?: string[] }> },
 ) {
-  await ensureSeedData()
-  const admin = await requireAdmin(req)
-  if (!admin) return fail('Unauthenticated', 401)
-  const { path = [] } = await ctxParams.params
-  const body = await req.json().catch(() => ({}))
-  const resource = path[1]
-  const id = path[2]
-  const map: Record<string, string> = {
-    pages: 'pages',
-    sections: 'sections',
-    navigation: 'navigation',
-    markets: 'markets',
-    settings: 'settings',
-    seo: 'seo',
-    media: 'media',
-    inquiries: 'inquiries',
-  }
-  if (resource === 'blog' && path[2] === 'posts' && path[3]) {
-    const row = await updateRow('blog-posts', path[3], body)
-    return row ? ok(row) : fail('Not found', 404)
-  }
-  if (resource === 'users' && id) {
-    const patch: Record<string, unknown> = {
-      name: body.name,
-      email: body.email,
-      role: body.role ? normalizeRole(String(body.role)) : undefined,
-      isActive: body.is_active !== undefined ? Boolean(body.is_active) : body.isActive,
-      assignedMarkets: body.assigned_markets ?? body.assignedMarkets,
-      assignedLocales: body.assigned_locales ?? body.assignedLocales,
+  try {
+    await ensureSeedData()
+    const admin = await requireAdmin(req)
+    if (!admin) return fail('Unauthenticated', 401)
+    const { path = [] } = await ctxParams.params
+    const body = await req.json().catch(() => ({}))
+    const resource = path[1]
+    const id = path[2]
+    const map: Record<string, string> = {
+      pages: 'pages',
+      sections: 'sections',
+      navigation: 'navigation',
+      markets: 'markets',
+      settings: 'settings',
+      seo: 'seo',
+      media: 'media',
+      inquiries: 'inquiries',
     }
-    Object.keys(patch).forEach((k) => patch[k] === undefined && delete patch[k])
-    if (body.password) {
-      if (String(body.password) !== String(body.password_confirmation || body.password)) {
-        return fail('Password confirmation mismatch', 422)
+    if (resource === 'blog' && path[2] === 'posts' && path[3]) {
+      const existing = await findById<{ id: string | number } & Record<string, unknown>>(
+        'blog-posts',
+        path[3],
+      )
+      if (!existing) return fail('Not found', 404)
+      const patchAccess = assertPatchMarketLocaleAccess(admin, existing, body)
+      if (!patchAccess.ok) return accessDenied(patchAccess)
+      if (body.status != null && !normalizeStatus(body.status)) {
+        return fail('Invalid status', 422)
       }
-      const { hashPassword } = await import('@/lib/auth/session')
-      patch.passwordHash = await hashPassword(String(body.password))
+      const patch = pickAllowedFields(body, BLOG_MUTATION_FIELDS)
+      const row = await updateRow('blog-posts', path[3], patch)
+      return row ? ok(row) : fail('Not found', 404)
     }
-    const row = await updateRow('users', id, patch)
-    if (!row) return fail('Not found', 404)
-    const { passwordHash, ...safe } = row as { passwordHash?: string } & Record<string, unknown>
-    void passwordHash
-    return ok({
-      ...safe,
-      is_active: (row as { isActive?: boolean }).isActive,
-      assigned_markets: (row as { assignedMarkets?: unknown }).assignedMarkets ?? null,
-      assigned_locales: (row as { assignedLocales?: unknown }).assignedLocales ?? null,
-    })
-  }
-  if (map[resource] && id) {
-    const patch = { ...body }
-    if (patch.status === 'published' && !patch.published_at) {
-      patch.published_at = new Date().toISOString()
-    }
-    if (patch.status === 'draft' && patch.published_at === undefined) {
-      patch.published_at = null
-    }
-    if (resource === 'inquiries') {
-      patch.updated_at = new Date().toISOString()
-      // Do not let admin status updates wipe public message via notes alias confusion
-      if ('notes' in patch && !('admin_notes' in patch) && !('message' in patch)) {
-        delete patch.notes
+    if (resource === 'users' && id) {
+      if (!isSuperAdmin(admin.role)) return fail('Forbidden', 403)
+      let nextRole: string | undefined
+      if (body.role !== undefined && body.role !== null && String(body.role).trim() !== '') {
+        const role = normalizeRole(String(body.role))
+        if (!role) return fail('Invalid role', 422)
+        nextRole = role
+      } else if (body.role !== undefined && body.role !== null && String(body.role).trim() === '') {
+        return fail('Invalid role', 422)
       }
+      const patch: Record<string, unknown> = {
+        name: body.name,
+        email: body.email,
+        role: nextRole,
+        isActive: body.is_active !== undefined ? Boolean(body.is_active) : body.isActive,
+        assignedMarkets: body.assigned_markets ?? body.assignedMarkets,
+        assignedLocales: body.assigned_locales ?? body.assignedLocales,
+      }
+      Object.keys(patch).forEach((k) => patch[k] === undefined && delete patch[k])
+      if (body.password) {
+        if (String(body.password).length < ADMIN_PASSWORD_MIN_LENGTH) {
+          return fail(`Password too short (min ${ADMIN_PASSWORD_MIN_LENGTH})`, 422)
+        }
+        if (String(body.password) !== String(body.password_confirmation || body.password)) {
+          return fail('Password confirmation mismatch', 422)
+        }
+        const { hashPassword } = await import('@/lib/auth/session')
+        patch.passwordHash = await hashPassword(String(body.password))
+      }
+      const row = await updateRow('users', id, patch)
+      if (!row) return fail('Not found', 404)
+      const { passwordHash, ...safe } = row as { passwordHash?: string } & Record<string, unknown>
+      void passwordHash
+      return ok({
+        ...safe,
+        is_active: (row as { isActive?: boolean }).isActive,
+        assigned_markets: (row as { assignedMarkets?: unknown }).assignedMarkets ?? null,
+        assigned_locales: (row as { assignedLocales?: unknown }).assignedLocales ?? null,
+      })
     }
-    const row = await updateRow(map[resource], id, patch)
-    if (!row) return fail('Not found', 404)
-    if (resource === 'inquiries') return ok(normalizeInquiryRead(row as Record<string, unknown>))
-    return ok(row)
+    if (map[resource] && id) {
+      if (resource === 'markets') {
+        if (!isSuperAdmin(admin.role)) return fail('Forbidden', 403)
+      }
+      if (!isValidCmsId(id) && !/^\d+$/.test(String(id))) {
+        // Allow non-numeric string ids used by some collections, but reject path traversal shapes.
+        if (String(id).includes('..') || String(id).includes('/') || String(id).includes('\\')) {
+          return fail('Invalid id', 422)
+        }
+      }
+
+      const existing = await findById<{ id: string | number } & Record<string, unknown>>(
+        map[resource],
+        id,
+      )
+      if (!existing) {
+        return fail('Not found', 404, null, {
+          code: 'SECTION_NOT_FOUND',
+          details: { resource, id: String(id) },
+        })
+      }
+
+      if (SCOPED_COLLECTIONS.has(map[resource])) {
+        const patchAccess = assertPatchMarketLocaleAccess(admin, existing, body)
+        if (!patchAccess.ok) return accessDenied(patchAccess)
+      }
+
+      let patch: Record<string, unknown>
+      if (resource === 'sections') {
+        patch = { ...pickAllowedFields(body, SECTION_MUTATION_FIELDS) }
+        delete patch.id
+        if (patch.market_code != null) {
+          const m = normalizeMarketCode(patch.market_code)
+          if (!m) return fail('Invalid market_code', 422)
+          patch.market_code = m
+        }
+        if (patch.locale_code != null) {
+          const l = normalizeLocaleCode(patch.locale_code)
+          if (!l) return fail('Invalid locale_code', 422)
+          patch.locale_code = l
+        }
+        if (patch.status != null) {
+          const s = normalizeStatus(patch.status)
+          if (!s) return fail('Invalid status', 422)
+          patch.status = s
+        }
+        if (patch.data != null && typeof patch.data !== 'object') {
+          return fail('Invalid section data payload', 422, { data: ['must be an object or array'] })
+        }
+      } else if (resource === 'pages') {
+        patch = { ...pickAllowedFields(body, PAGE_MUTATION_FIELDS) }
+        if (patch.status != null) {
+          const s = normalizeStatus(patch.status)
+          if (!s) return fail('Invalid status', 422)
+          patch.status = s
+        }
+      } else if (resource === 'navigation') {
+        const sanitized = sanitizeNavigationMutation(body)
+        if (!sanitized.ok) return fail(sanitized.message, 422)
+        patch = sanitized.data
+      } else if (resource === 'media') {
+        const sanitized = sanitizeMediaMutation(body)
+        if (!sanitized.ok) return fail(sanitized.message, 422)
+        patch = sanitized.data
+      } else if (resource === 'settings' || resource === 'seo') {
+        if (resource === 'settings') {
+          const sanitized = sanitizeSettingsMutation({ ...body, market_code: body.market_code ?? existing.market_code })
+          if (!sanitized.ok) return fail(sanitized.message, 422)
+          patch = sanitized.data
+        } else {
+          patch = { ...pickAllowedFields(body, SEO_MUTATION_FIELDS) }
+        }
+      } else {
+        patch = { ...body }
+      }
+      if (patch.status != null && resource !== 'sections' && resource !== 'pages' && resource !== 'navigation') {
+        const s = normalizeStatus(patch.status)
+        if (patch.status !== undefined && patch.status !== null && patch.status !== '' && !s) {
+          return fail('Invalid status', 422)
+        }
+        if (s) patch.status = s
+      }
+      if (patch.status === 'published' && !patch.published_at) {
+        patch.published_at = new Date().toISOString()
+      }
+      if (patch.status === 'draft' && patch.published_at === undefined) {
+        patch.published_at = null
+      }
+      if (resource === 'inquiries') {
+        patch.updated_at = new Date().toISOString()
+        // Do not let admin status updates wipe public message via notes alias confusion
+        if ('notes' in patch && !('admin_notes' in patch) && !('message' in patch)) {
+          delete patch.notes
+        }
+      }
+      const row = await updateRow(map[resource], id, patch)
+      if (!row) {
+        return fail('Not found', 404, null, {
+          code: 'SECTION_NOT_FOUND',
+          details: { resource, id: String(id) },
+        })
+      }
+      if (resource === 'inquiries') return ok(normalizeInquiryRead(row as Record<string, unknown>))
+      return ok(row)
+    }
+    return fail('Not found', 404)
+  } catch (err) {
+    return failUnexpected(err, 'CMS_PUT_FAILED')
   }
-  return fail('Not found', 404)
 }
 
 export async function DELETE(
@@ -1176,10 +1832,26 @@ export async function DELETE(
     media: 'media',
   }
   if (resource === 'blog' && path[2] === 'posts' && path[3]) {
+    const existing = await findById<{ id: string | number } & Record<string, unknown>>(
+      'blog-posts',
+      path[3],
+    )
+    if (!existing) return fail('Not found', 404)
+    const scope = assertRecordMarketLocaleAccess(admin, existing)
+    if (!scope.ok) return accessDenied(scope)
     await deleteRow('blog-posts', path[3])
     return ok(null, 'Deleted')
   }
   if (map[resource] && id) {
+    const existing = await findById<{ id: string | number } & Record<string, unknown>>(
+      map[resource],
+      id,
+    )
+    if (!existing) return fail('Not found', 404)
+    if (SCOPED_COLLECTIONS.has(map[resource])) {
+      const scope = assertRecordMarketLocaleAccess(admin, existing)
+      if (!scope.ok) return accessDenied(scope)
+    }
     await deleteRow(map[resource], id)
     return ok(null, 'Deleted')
   }

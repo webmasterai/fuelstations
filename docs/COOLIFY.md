@@ -25,10 +25,40 @@ Browser
 | Dockerfile | `Dockerfile` |
 | Port | `3000` |
 | Domain | `https://petroleu.com` (+ www if needed) |
-| Persistent storage | `/app/storage` **only** |
+| Persistent storage | **Volume → `/app/storage` only** |
 
 > [!IMPORTANT]
 > **Do not** mount `/app` or `/app/.next` — that removes `/_next/static/*` CSS/JS and causes unstyled HTML. Only `/app/storage` should be mounted.
+
+### Persistent volume (required)
+
+| Coolify setting | Value |
+|-----------------|--------|
+| Destination path | `/app/storage` |
+| Purpose | CMS JSON (`data/`), uploads (`uploads/`), backups (`backups/`) |
+
+**Do not mount:** `/app`, `/app/.next`, `/app/public`.
+
+**Runtime paths (defaults in image):**
+
+| Env | Default |
+|-----|---------|
+| `CMS_DATA_DIR` | `/app/storage/data` |
+| `CMS_UPLOAD_DIR` | `/app/storage/uploads` |
+| `CMS_BACKUP_ROOT` | `/app/storage/backups` |
+| `CMS_SEED_DIR` | `/app/storage-seed` (image layer; not on the volume) |
+
+Without `/app/storage` persisted, redeploy recreates an empty container filesystem and CMS edits/users/inquiries/uploads are lost.
+
+**Seed / merge flags (keep disabled in normal production):**
+
+| Env | Normal value | Notes |
+|-----|--------------|-------|
+| `CMS_FORCE_RESEED` | unset / `false` | If `true`, only **fills missing** JSON files — never overwrites existing runtime files; never touches `users.json` / `inquiries.json` |
+| `CMS_MERGE_SEED_ADDITIVE` | unset / `false` | One-shot additive row insert; unset after deploy |
+| `CMS_MERGE_SEED_ADDITIVE_FORCE` | unset / `false` | Re-runs additive merge; unset after use |
+
+**Never overwritten by seed:** `users.json`, `inquiries.json`.
 
 ### Build-Time Arguments (Optional):
 
@@ -47,12 +77,18 @@ HOSTNAME=0.0.0.0
 CMS_DATA_DIR=/app/storage/data
 CMS_UPLOAD_DIR=/app/storage/uploads
 CMS_AUTH_SECRET=<generate-random-64-char-string>
+CMS_PREVIEW_SECRET=<generate-different-random-64-char-string>
 CMS_COOKIE_SECURE=true
 CMS_ADMIN_EMAIL=admin@petroleu.com
 CMS_ADMIN_PASSWORD=<generate-strong-password>
 ```
 
-Compose equivalent: repo-root `docker-compose.yml` (`context: ./petroleu-next`).
+**Required:** `CMS_AUTH_SECRET` (min 32 chars, unique — no placeholders).  
+When the users store is empty: also `CMS_ADMIN_EMAIL` + `CMS_ADMIN_PASSWORD` (min 12; no defaults).  
+For signed draft preview: `CMS_PREVIEW_SECRET` (min 32 chars, **must differ** from `CMS_AUTH_SECRET`).  
+Optional: `CMS_PREVIEW_TTL_SECONDS` (default 900), `CMS_ADMIN_NAME`. See `petroleu-next/README.md`.
+
+Compose equivalent: repo-root `docker-compose.yml` (`context: ./petroleu-next`, volume `cms_storage:/app/storage`).
 
 ---
 
@@ -61,6 +97,7 @@ Compose equivalent: repo-root `docker-compose.yml` (`context: ./petroleu-next`).
 ```bash
 cd petroleu-next
 npm install
+# Set CMS_AUTH_SECRET / CMS_PREVIEW_SECRET in .env.local (see .env.example)
 npm run dev
 ```
 

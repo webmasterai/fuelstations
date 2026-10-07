@@ -95,13 +95,31 @@ export async function createRow<T extends Record<string, unknown> & { id?: numbe
   name: string,
   row: Omit<T, 'id'> & { id?: number },
 ): Promise<T> {
-  const rows = await findAll<T>(name)
-  const nextId =
-    row.id ??
-    (rows.reduce((max, r) => Math.max(max, Number(r.id) || 0), 0) + 1)
-  const created = { ...row, id: nextId } as T
-  rows.push(created)
-  await writeJson(name, rows)
+  await ensureDir()
+  const target = filePath(name)
+  let created!: T
+
+  await withWriteLock(target, async () => {
+    let rows: T[] = []
+    try {
+      const raw = await fs.readFile(target, 'utf8')
+      const trimmed = raw.trim()
+      rows = trimmed ? (JSON.parse(trimmed) as T[]) : []
+      if (!Array.isArray(rows)) rows = []
+    } catch (err: unknown) {
+      const code = (err as NodeJS.ErrnoException)?.code
+      if (code === 'ENOENT' || err instanceof SyntaxError) rows = []
+      else throw err
+    }
+    const nextId =
+      row.id ?? (rows.reduce((max, r) => Math.max(max, Number((r as { id?: number }).id) || 0), 0) + 1)
+    created = { ...row, id: nextId } as T
+    rows.push(created)
+    const tmp = `${target}.${process.pid}.${Date.now()}.tmp`
+    await fs.writeFile(tmp, JSON.stringify(rows, null, 2), 'utf8')
+    await fs.rename(tmp, target)
+  })
+
   return created
 }
 
@@ -110,12 +128,38 @@ export async function updateRow<T extends Record<string, unknown> & { id: number
   id: number | string,
   patch: Partial<T>,
 ): Promise<T | null> {
-  const rows = await findAll<T>(name)
-  const idx = rows.findIndex((r) => String(r.id) === String(id))
-  if (idx < 0) return null
-  rows[idx] = { ...rows[idx], ...patch, id: rows[idx].id }
-  await writeJson(name, rows)
-  return rows[idx]
+  await ensureDir()
+  const target = filePath(name)
+  let updated: T | null = null
+
+  // Read-modify-write under the same lock so concurrent admin saves (Promise.all of
+  // many section PUTs) cannot clobber each other or throw Windows rename races.
+  await withWriteLock(target, async () => {
+    let rows: T[] = []
+    try {
+      const raw = await fs.readFile(target, 'utf8')
+      const trimmed = raw.trim()
+      rows = trimmed ? (JSON.parse(trimmed) as T[]) : []
+      if (!Array.isArray(rows)) rows = []
+    } catch (err: unknown) {
+      const code = (err as NodeJS.ErrnoException)?.code
+      if (code === 'ENOENT' || err instanceof SyntaxError) rows = []
+      else throw err
+    }
+    const idx = rows.findIndex((r) => String(r.id) === String(id))
+    if (idx < 0) {
+      updated = null
+      return
+    }
+    rows[idx] = { ...rows[idx], ...patch, id: rows[idx].id }
+    updated = rows[idx]
+    const tmp = `${target}.${process.pid}.${Date.now()}.tmp`
+    const payload = JSON.stringify(rows, null, 2)
+    await fs.writeFile(tmp, payload, 'utf8')
+    await fs.rename(tmp, target)
+  })
+
+  return updated
 }
 
 export async function deleteRow(name: string, id: number | string): Promise<boolean> {

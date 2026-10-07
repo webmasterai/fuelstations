@@ -26,7 +26,8 @@ export default function AdminLoginPage() {
         (fieldErrors.email?.[0] || fieldErrors.password?.[0] || Object.values(fieldErrors).flat()?.[0])
       let msg = firstField || data?.message
       if (!msg || /axios|status code|request failed/i.test(String(msg))) {
-        if (status === 401 || status === 422) msg = 'Unable to sign in. Please check your credentials.'
+        if (status === 429) msg = 'Too many sign-in attempts. Please try again later.'
+        else if (status === 401 || status === 422) msg = 'Unable to sign in. Please check your credentials.'
         else if (status === 400) msg = 'Please enter your email and password.'
         else msg = 'Unable to sign in. Please try again.'
       }

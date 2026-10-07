@@ -38,6 +38,7 @@ const backupRoot =
   process.env.CMS_BACKUP_ROOT || path.join(path.dirname(dataDir), 'backups')
 const dryRun = String(process.env.DRY_RUN || '').toLowerCase() === 'true'
 
+/** Runtime / sensitive — never merge or replace these files. */
 const SKIP_FILES = new Set(['users.json', 'inquiries.json'])
 
 const MERGE_FILES = [

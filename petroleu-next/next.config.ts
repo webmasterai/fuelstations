@@ -1,6 +1,51 @@
 import type { NextConfig } from 'next'
 import path from 'path'
 
+function buildContentSecurityPolicy(isDev: boolean): string {
+  // Dev needs 'unsafe-eval' for Next/React Fast Refresh (react-refresh-utils).
+  // Production must never allow 'unsafe-eval'.
+  const scriptSrc = isDev
+    ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
+    : "script-src 'self' 'unsafe-inline'"
+
+  return [
+    "default-src 'self'",
+    scriptSrc,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "media-src 'self' https: blob:",
+    "font-src 'self' data:",
+    "connect-src 'self'",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "object-src 'none'",
+  ].join('; ')
+}
+
+function buildSecurityHeaders(isDev: boolean) {
+  const headers = [
+    { key: 'X-Content-Type-Options', value: 'nosniff' },
+    { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+    { key: 'X-Frame-Options', value: 'DENY' },
+    {
+      key: 'Permissions-Policy',
+      value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+    },
+    {
+      key: 'Content-Security-Policy',
+      value: buildContentSecurityPolicy(isDev),
+    },
+  ]
+  if (!isDev) {
+    headers.push({
+      key: 'Strict-Transport-Security',
+      value: 'max-age=31536000; includeSubDomains',
+    })
+  }
+  return headers
+}
+
 const nextConfig: NextConfig = {
   output: 'standalone',
   images: {
@@ -16,6 +61,10 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
     ]
+  },
+  async headers() {
+    const isDev = process.env.NODE_ENV !== 'production'
+    return [{ source: '/:path*', headers: buildSecurityHeaders(isDev) }]
   },
   webpack: (config) => {
     config.resolve.alias = {

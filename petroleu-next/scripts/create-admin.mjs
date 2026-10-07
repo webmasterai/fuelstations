@@ -20,13 +20,28 @@ async function main() {
   }
 
   const rl = createInterface({ input: process.stdin, output: process.stdout })
-  const name = (await ask(rl, 'Name [CMS Admin]: ')) || 'CMS Admin'
-  const email = (await ask(rl, 'Email [admin@petroleu.local]: ')) || 'admin@petroleu.local'
-  const password = await ask(rl, 'Password (min 8): ')
+  const name =
+    process.env.CMS_ADMIN_NAME ||
+    (await ask(rl, 'Name [CMS Admin]: ')) ||
+    'CMS Admin'
+  const email =
+    process.env.CMS_ADMIN_EMAIL ||
+    (await ask(rl, 'Email: '))
+  const password =
+    process.env.CMS_ADMIN_PASSWORD ||
+    (await ask(rl, 'Password (min 12): '))
   rl.close()
 
-  if (!password || password.length < 8) {
-    console.error('Password too short')
+  if (!email || !String(email).includes('@')) {
+    console.error('Email is required')
+    process.exit(1)
+  }
+  if (!password || password.length < 12) {
+    console.error('Password too short (min 12)')
+    process.exit(1)
+  }
+  if (password === 'PetroleuAdmin123!') {
+    console.error('Refusing known insecure default password')
     process.exit(1)
   }
 

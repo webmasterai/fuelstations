@@ -1,10 +1,15 @@
 import { findAll, writeJson } from '../storage/jsonStore'
 import { hashPassword, type CmsUser } from './session'
+import {
+  isProductionBuildPhase,
+  isProductionRuntime,
+  resolveBootstrapAdminPassword,
+} from './secrets'
 
 /**
  * If users.json is empty, create one bootstrap CMS admin.
- * Prefer CMS_ADMIN_EMAIL / CMS_ADMIN_PASSWORD env; otherwise documented defaults.
- * Never overwrites existing users.
+ * Requires CMS_ADMIN_PASSWORD (no hardcoded / default password).
+ * Never overwrites existing users. Never logs the password.
  */
 export async function ensureDefaultAdmin(): Promise<{
   created: boolean
@@ -16,25 +21,40 @@ export async function ensureDefaultAdmin(): Promise<{
     return { created: false, reason: 'users already present' }
   }
 
-  const email = (process.env.CMS_ADMIN_EMAIL || 'admin@petroleu.local').trim().toLowerCase()
-  const password = process.env.CMS_ADMIN_PASSWORD || 'PetroleuAdmin123!'
-  const name = process.env.CMS_ADMIN_NAME || 'CMS Admin'
-
-  if (process.env.NODE_ENV === 'production' && password === 'PetroleuAdmin123!') {
-    console.warn(
-      '[SECURITY WARNING] Bootstrap admin is using the default password in production! Please set CMS_ADMIN_PASSWORD in environment variables immediately.',
-    )
+  const passwordResult = resolveBootstrapAdminPassword()
+  if (!passwordResult.ok) {
+    const message = `[cms] Bootstrap admin refused: ${passwordResult.reason}. Set a strong CMS_ADMIN_PASSWORD (and preferably CMS_ADMIN_EMAIL) when users.json is empty.`
+    if (isProductionRuntime() && !isProductionBuildPhase()) {
+      console.error(message)
+      throw new Error(
+        'CMS_ADMIN_PASSWORD is required to bootstrap the admin user in production. Refusing insecure default credentials.',
+      )
+    }
+    console.error(message)
+    return { created: false, reason: passwordResult.reason }
   }
 
-  if (password.length < 8) {
-    return { created: false, reason: 'CMS_ADMIN_PASSWORD too short' }
+  const email = (process.env.CMS_ADMIN_EMAIL || '').trim().toLowerCase()
+  if (!email) {
+    const reason = 'CMS_ADMIN_EMAIL missing'
+    const message = `[cms] Bootstrap admin refused: ${reason}.`
+    if (isProductionRuntime() && !isProductionBuildPhase()) {
+      console.error(message)
+      throw new Error(
+        'CMS_ADMIN_EMAIL is required to bootstrap the admin user in production.',
+      )
+    }
+    console.error(message)
+    return { created: false, reason }
   }
+
+  const name = (process.env.CMS_ADMIN_NAME || 'CMS Admin').trim() || 'CMS Admin'
 
   const row: CmsUser = {
     id: 1,
     name,
     email,
-    passwordHash: await hashPassword(password),
+    passwordHash: await hashPassword(passwordResult.password),
     role: 'super_admin',
     isActive: true,
     assignedMarkets: null,

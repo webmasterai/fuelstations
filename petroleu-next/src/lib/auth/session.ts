@@ -1,7 +1,11 @@
-import { SignJWT, jwtVerify } from 'jose'
 import { cookies } from 'next/headers'
 import bcrypt from 'bcryptjs'
 import { findAll, findWhere } from '../storage/jsonStore'
+import { signSessionToken, verifySessionToken } from './sessionToken'
+import { isCmsUser, normalizeRole, requireCmsRole } from './roles'
+import { resolveCookieSecure } from './cookieSecure'
+
+export { resolveCookieSecure } from './cookieSecure'
 
 export type CmsUser = {
   id: number
@@ -14,35 +18,10 @@ export type CmsUser = {
   assignedLocales?: string[] | null
 }
 
+export { verifySessionToken } from './sessionToken'
+export { normalizeRole, isCmsUser, requireCmsRole } from './roles'
+
 const COOKIE = 'petroleu_cms_session'
-const CMS_ROLES = ['super_admin', 'administrator', 'editor', 'translator', 'viewer', 'cms_admin']
-
-const INSECURE_FALLBACKS = [
-  'dev-only-change-me-petroleu-cms',
-  'change-me-to-a-long-random-secret',
-]
-
-function secretKey() {
-  const s = (process.env.CMS_AUTH_SECRET || process.env.AUTH_SECRET || '').trim()
-  if (process.env.NODE_ENV === 'production') {
-    if (!s || INSECURE_FALLBACKS.includes(s) || s.length < 32) {
-      throw new Error(
-        '[SECURITY ERROR] Missing or insecure CMS_AUTH_SECRET in production. Set a random secret of at least 32 characters in environment variables.',
-      )
-    }
-    return new TextEncoder().encode(s)
-  }
-  return new TextEncoder().encode(s || 'dev-only-change-me-petroleu-cms')
-}
-
-export function normalizeRole(role?: string | null) {
-  if (!role || role === 'cms_admin') return 'super_admin'
-  return role
-}
-
-export function isCmsUser(role?: string | null) {
-  return CMS_ROLES.includes(normalizeRole(role))
-}
 
 export async function verifyPassword(plain: string, hash: string) {
   if (!plain || !hash || typeof hash !== 'string') return false
@@ -63,64 +42,74 @@ export async function findUserByEmail(email: string) {
   return users.find((u) => u.email.toLowerCase() === email.toLowerCase()) || null
 }
 
-export async function createSessionToken(user: CmsUser) {
-  return new SignJWT({
-    sub: String(user.id),
-    email: user.email,
-    role: normalizeRole(user.role),
-    name: user.name,
-  })
-    .setProtectedHeader({ alg: 'HS256' })
-    .setIssuedAt()
-    .setExpirationTime('7d')
-    .sign(secretKey())
+export async function createSessionToken(
+  user: CmsUser,
+  options?: { expiresIn?: string | number },
+) {
+  const role = requireCmsRole(user.role)
+  return signSessionToken(
+    {
+      id: user.id,
+      email: user.email,
+      role,
+      name: user.name,
+    },
+    { expiresIn: options?.expiresIn },
+  )
 }
 
 function cookieSecure() {
-  if (process.env.CMS_COOKIE_SECURE === 'true') return true
-  if (process.env.CMS_COOKIE_SECURE === 'false' || process.env.CMS_COOKIE_SECURE === '0') return false
-  const site = process.env.NEXT_PUBLIC_SITE_URL || ''
-  return site.startsWith('https://')
+  return resolveCookieSecure()
+}
+
+function sessionCookieOptions(maxAge: number) {
+  return {
+    httpOnly: true as const,
+    sameSite: 'lax' as const,
+    secure: cookieSecure(),
+    path: '/',
+    maxAge,
+  }
 }
 
 export async function setSessionCookie(token: string) {
   const jar = await cookies()
-  jar.set(COOKIE, token, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: cookieSecure(),
-    path: '/',
-    maxAge: 60 * 60 * 24 * 7,
-  })
+  jar.set(COOKIE, token, sessionCookieOptions(60 * 60 * 24 * 7))
 }
 
 export async function clearSessionCookie() {
   const jar = await cookies()
-  jar.delete(COOKIE)
+  // Explicit expire with matching attributes so browsers reliably clear the cookie.
+  jar.set(COOKIE, '', sessionCookieOptions(0))
 }
 
 export async function userFromToken(token: string): Promise<Omit<CmsUser, 'passwordHash'> | null> {
   try {
-    const { payload } = await jwtVerify(token, secretKey())
+    const payload = await verifySessionToken(token)
+    if (!payload) return null
     const id = Number(payload.sub)
+    if (!Number.isFinite(id)) return null
     const users = await findWhere<CmsUser>('users', (u) => u.id === id && u.isActive && isCmsUser(u.role))
     const user = users[0]
     if (!user) return null
+    const role = normalizeRole(user.role)
+    if (!role) return null
     const { passwordHash, ...safe } = user
     void passwordHash
-    return { ...safe, role: normalizeRole(user.role) }
+    return { ...safe, role }
   } catch {
     return null
   }
 }
 
+/**
+ * Resolve CMS session from the HttpOnly cookie only.
+ * Authorization: Bearer is intentionally not accepted (cookie-only production auth).
+ */
 export async function getSessionUser(
-  authHeader?: string | null,
+  _authHeader?: string | null,
 ): Promise<Omit<CmsUser, 'passwordHash'> | null> {
-  if (authHeader?.startsWith('Bearer ')) {
-    const fromBearer = await userFromToken(authHeader.slice(7).trim())
-    if (fromBearer) return fromBearer
-  }
+  void _authHeader
   const jar = await cookies()
   const token = jar.get(COOKIE)?.value
   if (!token) return null

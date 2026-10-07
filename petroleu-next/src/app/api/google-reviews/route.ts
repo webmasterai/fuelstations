@@ -29,10 +29,11 @@ export async function GET(req: NextRequest) {
       },
     })
   } catch (err) {
+    console.error('[google-reviews] failed', err)
     return NextResponse.json(
       {
         success: false,
-        message: err instanceof Error ? err.message : 'Failed to load Google reviews',
+        message: 'Failed to load Google reviews',
         data: {
           source: 'unavailable',
           enabled: false,
@@ -43,7 +44,7 @@ export async function GET(req: NextRequest) {
           pagesFetched: 0,
           fetchedAt: null,
           limitation: null,
-          error: err instanceof Error ? err.message : String(err),
+          error: 'unavailable',
         },
       },
       { status: 200 },

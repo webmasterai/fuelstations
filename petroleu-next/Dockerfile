@@ -29,13 +29,19 @@ ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 ENV NEXT_TELEMETRY_DISABLED=1
+# Runtime CMS JSON + uploads MUST live on a persistent volume at /app/storage.
+# Do not rely on container-local storage surviving redeploy.
 ENV CMS_DATA_DIR=/app/storage/data
 ENV CMS_UPLOAD_DIR=/app/storage/uploads
+ENV CMS_BACKUP_ROOT=/app/storage/backups
+ENV CMS_SEED_DIR=/app/storage-seed
 
-RUN mkdir -p /app/storage/data /app/storage/uploads
+# Empty dirs in the image; Coolify mounts a volume over /app/storage at runtime.
+RUN mkdir -p /app/storage/data /app/storage/uploads /app/storage/backups
 
 # Standalone output does NOT include .next/static or a full public/ tree.
 # Copy standalone first, then overlay static + public (required for CSS/JS).
+# storage-seed is bootstrap-only (image layer); runtime writes go to /app/storage.
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public

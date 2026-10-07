@@ -11,11 +11,10 @@ npm run cms:create-admin  # optional reset admin
 npm run dev
 ```
 
-Default admin (auto-created when `users.json` is empty):
-`admin@petroleu.local` / `PetroleuAdmin123!`
+Bootstrap admin (only when `users.json` is empty) requires env — **no default password**:
+`CMS_ADMIN_EMAIL`, `CMS_ADMIN_PASSWORD` (min 12 chars), optional `CMS_ADMIN_NAME`.
 
-Override in production with:
-`CMS_ADMIN_EMAIL`, `CMS_ADMIN_PASSWORD`, `CMS_ADMIN_NAME`
+Or create an admin interactively: `npm run cms:create-admin`
 
 ## Production (Coolify)
 
@@ -24,8 +23,9 @@ Override in production with:
 - Port: `3000` (not 80)
 - Persistent volume: **only** `/app/storage` (never mount `/app` or `/app/.next` — that strips CSS/JS)
 - Image must contain `/app/.next/static` and `/app/public` (standalone does not include them; Dockerfile copies both)
-- Env: `NODE_ENV=production`, `PORT=3000`, `NEXT_PUBLIC_SITE_URL=https://your-domain`, `CMS_AUTH_SECRET=<long-random>`
-- Optional: `CMS_ADMIN_EMAIL` / `CMS_ADMIN_PASSWORD` (used only when no users exist yet)
+- **Required env:** `NODE_ENV=production`, `PORT=3000`, `NEXT_PUBLIC_SITE_URL=https://your-domain`, `CMS_AUTH_SECRET` (min 32 chars, unique — no placeholders)
+- **Required when users store is empty:** `CMS_ADMIN_EMAIL`, `CMS_ADMIN_PASSWORD` (min 12 chars; never use a documented/default password)
+- Optional: `CMS_ADMIN_NAME`
 - Optional one-shot: `CMS_FORCE_RESEED=true` then redeploy, then set back to `false` (refreshes content from storage-seed, keeps users)
 - **Preferred content sync (safe):** `CMS_MERGE_SEED_ADDITIVE=true` (runtime only) → redeploy once.
   - Backs up `/app/storage/data` → `/app/storage/backups/data-before-content-sync-…`
@@ -43,4 +43,6 @@ Override in production with:
   - Local: `node scripts/cleanup-pk-home-stats-4.mjs` / `node scripts/cleanup-pk-header-nav.mjs` (supports `DRY_RUN=true`)
 - Set `CMS_FORCE_RESEED` as **runtime only** (uncheck Coolify “Available at Buildtime”). If it is on during `next build`, parallel page generation can corrupt JSON.
 - Set `CMS_COOKIE_SECURE=true` on HTTPS
+- CMS auth is **HttpOnly cookie only** (no Bearer / localStorage session tokens)
+- Login rate limiting is **in-memory per container** (resets on restart; fine for single Coolify instance; not shared across replicas — no Redis in this stack)
 - Set `NODE_ENV=production` as **runtime only** (uncheck “Available at Buildtime”). Coolify injecting it during `npm ci` used to skip `typescript` and break `@/` imports; the Dockerfile now uses `npm ci --include=dev` as a safeguard.

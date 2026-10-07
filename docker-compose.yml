@@ -22,14 +22,20 @@ services:
       CMS_DATA_DIR: /app/storage/data
       CMS_UPLOAD_DIR: /app/storage/uploads
       NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://petroleu.com}
-      CMS_AUTH_SECRET: ${CMS_AUTH_SECRET:-change-me-to-a-long-random-secret}
+      # Required — no insecure compose defaults (set in Coolify / .env)
+      CMS_AUTH_SECRET: ${CMS_AUTH_SECRET:?CMS_AUTH_SECRET must be set to a strong random value}
+      # Required for signed draft preview (must differ from CMS_AUTH_SECRET)
+      CMS_PREVIEW_SECRET: ${CMS_PREVIEW_SECRET:-}
+      CMS_PREVIEW_TTL_SECONDS: ${CMS_PREVIEW_TTL_SECONDS:-900}
       # true on https://petroleu.com; false only for plain http local
       CMS_COOKIE_SECURE: ${CMS_COOKIE_SECURE:-true}
-      # One-shot: set true, redeploy, then set false so content is not overwritten every start
+      # Optional one-shot: fill MISSING seed JSON only (never overwrites existing runtime files).
+      # Keep false in normal production. Unset after use.
       CMS_FORCE_RESEED: ${CMS_FORCE_RESEED:-false}
-      # Bootstrap admin only when users.json is empty
-      CMS_ADMIN_EMAIL: ${CMS_ADMIN_EMAIL:-admin@petroleu.local}
-      CMS_ADMIN_PASSWORD: ${CMS_ADMIN_PASSWORD:-PetroleuAdmin123!}
+      # Bootstrap admin only when users.json is empty (required then; no password default)
+      CMS_ADMIN_EMAIL: ${CMS_ADMIN_EMAIL:-}
+      CMS_ADMIN_PASSWORD: ${CMS_ADMIN_PASSWORD:-}
+      CMS_ADMIN_NAME: ${CMS_ADMIN_NAME:-}
     volumes:
       - cms_storage:/app/storage
     deploy:

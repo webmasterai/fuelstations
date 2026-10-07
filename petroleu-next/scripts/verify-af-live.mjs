@@ -88,16 +88,32 @@ try {
   console.log('heroImageErr', e.message)
 }
 
-const login = await (
-  await fetch(base + '/api/cms/admin/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: 'admin@petroleu.local', password: 'PetroleuAdmin123!' }),
-  })
-).json()
-const h = { Authorization: 'Bearer ' + login.data.token }
+const adminEmail = process.env.CMS_ADMIN_EMAIL
+const adminPassword = process.env.CMS_ADMIN_PASSWORD
+if (!adminEmail || !adminPassword) {
+  console.error('Set CMS_ADMIN_EMAIL and CMS_ADMIN_PASSWORD to run live admin checks.')
+  process.exit(1)
+}
+const loginRes = await fetch(base + '/api/cms/admin/login', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ email: adminEmail, password: adminPassword }),
+})
+const login = await loginRes.json()
+if (!login?.success) {
+  console.error('Admin login failed', login?.message || loginRes.status)
+  process.exit(1)
+}
+// Cookie-only CMS auth — forward Set-Cookie; never use Bearer / localStorage tokens.
+const setCookies =
+  typeof loginRes.headers.getSetCookie === 'function'
+    ? loginRes.headers.getSetCookie()
+    : [loginRes.headers.get('set-cookie')].filter(Boolean)
+const cookieHeader = setCookies.map((c) => String(c).split(';')[0]).join('; ')
 async function admin(path) {
-  const r = await fetch(base + '/api/cms/admin/' + path, { headers: h })
+  const r = await fetch(base + '/api/cms/admin/' + path, {
+    headers: cookieHeader ? { Cookie: cookieHeader } : {},
+  })
   return (await r.json()).data
 }
 console.log('admin', {

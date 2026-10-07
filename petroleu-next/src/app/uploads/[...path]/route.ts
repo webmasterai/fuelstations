@@ -38,7 +38,11 @@ export async function GET(
     return new NextResponse(buf, {
       headers: {
         'Content-Type': type,
+        'X-Content-Type-Options': 'nosniff',
         'Cache-Control': 'public, max-age=31536000, immutable',
+        ...(ext === '.svg'
+          ? { 'Content-Disposition': 'attachment' }
+          : {}),
       },
     })
   } catch {
