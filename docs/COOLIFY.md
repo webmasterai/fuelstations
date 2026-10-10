@@ -60,6 +60,19 @@ Without `/app/storage` persisted, redeploy recreates an empty container filesyst
 
 **Never overwritten by seed:** `users.json`, `inquiries.json`.
 
+### Targeted content upsert (after deploy)
+
+Image includes `/app/scripts/sync-seed-content-upsert.mjs` and `/app/storage-seed`.  
+This updates/inserts published content by stable keys (not numeric IDs). It never touches `users.json`, `inquiries.json`, or uploads. Do **not** use `CMS_FORCE_RESEED` for this.
+
+```bash
+# Dry-run (no writes)
+DRY_RUN=true node /app/scripts/sync-seed-content-upsert.mjs
+
+# Apply (auto-backup under /app/storage/backups/data-before-upsert-sync-*)
+CMS_SYNC_APPLY=true node /app/scripts/sync-seed-content-upsert.mjs
+```
+
 ### Build-Time Arguments (Optional):
 
 ```text

@@ -56,13 +56,21 @@ RUN test -d ./.next/static \
 
 RUN mkdir -p /app/scripts /app/scripts/fixtures/production-home-media
 COPY --from=build /app/scripts/merge-seed-content-additive.mjs /app/scripts/merge-seed-content-additive.mjs
+COPY --from=build /app/scripts/sync-seed-content-upsert.mjs /app/scripts/sync-seed-content-upsert.mjs
 COPY --from=build /app/scripts/cleanup-pk-home-stats-4.mjs /app/scripts/cleanup-pk-home-stats-4.mjs
 COPY --from=build /app/scripts/cleanup-pk-header-nav.mjs /app/scripts/cleanup-pk-header-nav.mjs
 # CMS media + FAQ migration tooling (version-controlled fixtures; not storage/data)
 COPY --from=build /app/scripts/migrate-production-home-media.mjs /app/scripts/migrate-production-home-media.mjs
 COPY --from=build /app/scripts/fixtures/production-home-media/ /app/scripts/fixtures/production-home-media/
 COPY docker-entrypoint.sh /app/docker-entrypoint.sh
-RUN chmod +x /app/docker-entrypoint.sh \
+# Fail the image build if production sync tooling or seed baseline is missing.
+RUN test -f /app/scripts/sync-seed-content-upsert.mjs \
+  && test -f /app/scripts/merge-seed-content-additive.mjs \
+  && test -d /app/storage-seed \
+  && test -f /app/storage-seed/sections.json \
+  && test -f /app/storage-seed/pages.json \
+  && echo "OK: CMS sync scripts + storage-seed present" \
+  && chmod +x /app/docker-entrypoint.sh \
   && chown -R node:node /app
 
 USER node
