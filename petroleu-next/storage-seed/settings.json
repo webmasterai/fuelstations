@@ -85,7 +85,7 @@
     "market_code": "af",
     "locale_code": "en-AF",
     "key": "sales_email",
-    "value": "sales@petroleu.com",
+    "value": "",
     "type": "string",
     "grp": "general"
   },
@@ -103,7 +103,7 @@
     "market_code": "af",
     "locale_code": "en-AF",
     "key": "contact_email",
-    "value": "sales@petroleu.com",
+    "value": "",
     "type": "string",
     "grp": "general"
   },
@@ -436,7 +436,7 @@
     "market_code": "af",
     "locale_code": "fa-AF",
     "key": "sales_email",
-    "value": "sales@petroleu.com",
+    "value": "",
     "type": "string",
     "grp": "general"
   },
@@ -454,7 +454,7 @@
     "market_code": "af",
     "locale_code": "fa-AF",
     "key": "contact_email",
-    "value": "sales@petroleu.com",
+    "value": "",
     "type": "string",
     "grp": "general"
   },
@@ -796,7 +796,7 @@
     "market_code": "af",
     "locale_code": "ps-AF",
     "key": "sales_email",
-    "value": "sales@petroleu.com",
+    "value": "",
     "type": "string",
     "grp": "general"
   },
@@ -814,7 +814,7 @@
     "market_code": "af",
     "locale_code": "ps-AF",
     "key": "contact_email",
-    "value": "sales@petroleu.com",
+    "value": "",
     "type": "string",
     "grp": "general"
   },

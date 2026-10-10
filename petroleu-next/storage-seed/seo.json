@@ -103,10 +103,11 @@
     "noindex": false,
     "status": "published",
     "hreflang": {
-      "fa-af": "https://petroleu.com/af",
-      "ps-af": "https://petroleu.com/af/ps",
-      "en-af": "https://petroleu.com/af/en",
-      "en-pk": "https://petroleu.com/"
+      "en-pk": "https://petroleu.com/faq",
+      "en-af": "https://petroleu.com/af/en/faq",
+      "fa-af": "https://petroleu.com/af/faq",
+      "ps-af": "https://petroleu.com/af/ps/faq",
+      "x-default": "https://petroleu.com/faq"
     }
   },
   {
@@ -243,10 +244,11 @@
     "noindex": false,
     "status": "published",
     "hreflang": {
-      "fa-af": "https://petroleu.com/af",
-      "ps-af": "https://petroleu.com/af/ps",
-      "en-af": "https://petroleu.com/af/en",
-      "en-pk": "https://petroleu.com/"
+      "en-pk": "https://petroleu.com/faq",
+      "en-af": "https://petroleu.com/af/en/faq",
+      "fa-af": "https://petroleu.com/af/faq",
+      "ps-af": "https://petroleu.com/af/ps/faq",
+      "x-default": "https://petroleu.com/faq"
     }
   },
   {
@@ -383,10 +385,11 @@
     "noindex": false,
     "status": "published",
     "hreflang": {
-      "fa-af": "https://petroleu.com/af",
-      "ps-af": "https://petroleu.com/af/ps",
-      "en-af": "https://petroleu.com/af/en",
-      "en-pk": "https://petroleu.com/"
+      "en-pk": "https://petroleu.com/faq",
+      "en-af": "https://petroleu.com/af/en/faq",
+      "fa-af": "https://petroleu.com/af/faq",
+      "ps-af": "https://petroleu.com/af/ps/faq",
+      "x-default": "https://petroleu.com/faq"
     }
   },
   {

@@ -46,5 +46,6 @@ next-env.d.ts
 /storage/uploads/
 /storage/backups/
 /storage/_merge-sim/
+/storage/_seed-verify/
 !/storage/data/.gitkeep
 !/storage/uploads/.gitkeep

@@ -285,25 +285,6 @@
     "show_on_resources": false
   },
   {
-    "market_code": "pk",
-    "locale_code": "en",
-    "slug": "Petroleu",
-    "title": "kiran",
-    "excerpt": "oihehc9eqrh9erq",
-    "content": null,
-    "image_url": null,
-    "image_alt": null,
-    "category_id": null,
-    "author": null,
-    "sort_order": 0,
-    "is_enabled": true,
-    "status": "draft",
-    "is_shared": false,
-    "noindex": false,
-    "id": 16,
-    "show_on_resources": false
-  },
-  {
     "id": 17,
     "market_code": "af",
     "locale_code": "en-AF",
