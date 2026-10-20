@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test:auth": "tsx --test src/lib/auth/auth.security.test.ts src/lib/auth/roles.security.test.ts src/lib/auth/marketLocaleAccess.security.test.ts src/lib/auth/preview.security.test.ts src/lib/auth/cookieSession.security.test.ts src/lib/media/uploadSecurity.security.test.ts",
     "test:storage": "tsx --test src/lib/storage/storagePersistence.security.test.ts",
+    "test:seo": "tsx --test src/lib/seo/seo.phase1.test.ts",
     "cms:simulate-redeploy": "node scripts/simulate-redeploy-storage.mjs",
     "cms:seed": "node scripts/seed-from-pms-lite.mjs",
     "cms:seed-af": "node scripts/seed-afghanistan.mjs",

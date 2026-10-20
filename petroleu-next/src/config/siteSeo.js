@@ -42,9 +42,9 @@ export const marketingPagesSeo = {
     keywords: `${kw}, petrol pump features, fuel inventory software`,
   },
   '/pricing': {
-    title: 'Pricing — Petroleu | Petrol Pump Software Plans Pakistan',
+    title: 'Petrol Pump Software Price in Pakistan | Petroleu',
     description:
-      'Transparent pricing for Petroleu petrol pump software. Plans for independent pumps and growing fuel retail — contact us for a tailored quote.',
+      'Petroleu pricing: Lite PKR 1,999/mo, Professional PKR 3,999/mo, Automation Station PKR 9,999/mo with ATG & dispenser integration. Book a demo.',
     keywords: `${kw}, petrol pump software price Pakistan`,
   },
   '/about': {

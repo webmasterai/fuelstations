@@ -1,3 +1,5 @@
+'use client'
+
 import { Loader2 } from 'lucide-react'
 import { SiteHeader } from '../../components/marketing/SiteHeader'
 import { SiteFooter } from '../../components/marketing/SiteFooter'

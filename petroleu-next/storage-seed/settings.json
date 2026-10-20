@@ -279,11 +279,38 @@
     "grp": "ui"
   },
   {
+    "id": 123,
+    "market_code": "af",
+    "locale_code": "en-AF",
+    "key": "ui_contact_for_pricing",
+    "value": "Contact for pricing",
+    "type": "string",
+    "grp": "ui"
+  },
+  {
+    "id": 124,
+    "market_code": "af",
+    "locale_code": "en-AF",
+    "key": "ui_per_month",
+    "value": "/month",
+    "type": "string",
+    "grp": "ui"
+  },
+  {
+    "id": 125,
+    "market_code": "af",
+    "locale_code": "en-AF",
+    "key": "ui_per_year",
+    "value": "/year",
+    "type": "string",
+    "grp": "ui"
+  },
+  {
     "id": 32,
     "market_code": "af",
     "locale_code": "en-AF",
     "key": "ui_pricing_note",
-    "value": "Contact us for Afghanistan pricing.",
+    "value": "All prices are in Pakistani Rupees (PKR). Need a custom plan?",
     "type": "string",
     "grp": "ui"
   },
@@ -630,11 +657,38 @@
     "grp": "ui"
   },
   {
+    "id": 126,
+    "market_code": "af",
+    "locale_code": "fa-AF",
+    "key": "ui_contact_for_pricing",
+    "value": "برای قیمت تماس بگیرید",
+    "type": "string",
+    "grp": "ui"
+  },
+  {
+    "id": 127,
+    "market_code": "af",
+    "locale_code": "fa-AF",
+    "key": "ui_per_month",
+    "value": "/ماه",
+    "type": "string",
+    "grp": "ui"
+  },
+  {
+    "id": 128,
+    "market_code": "af",
+    "locale_code": "fa-AF",
+    "key": "ui_per_year",
+    "value": "/سال",
+    "type": "string",
+    "grp": "ui"
+  },
+  {
     "id": 71,
     "market_code": "af",
     "locale_code": "fa-AF",
     "key": "ui_pricing_note",
-    "value": "برای قیمت‌گذاری افغانستان با ما تماس بگیرید.",
+    "value": "همه قیمت‌ها به روپیه پاکستان (PKR) است. پلان سفارشی می‌خواهید؟",
     "type": "string",
     "grp": "ui"
   },
@@ -990,11 +1044,38 @@
     "grp": "ui"
   },
   {
+    "id": 129,
+    "market_code": "af",
+    "locale_code": "ps-AF",
+    "key": "ui_contact_for_pricing",
+    "value": "د بیې لپاره اړیکه ونیسئ",
+    "type": "string",
+    "grp": "ui"
+  },
+  {
+    "id": 130,
+    "market_code": "af",
+    "locale_code": "ps-AF",
+    "key": "ui_per_month",
+    "value": "/میاشت",
+    "type": "string",
+    "grp": "ui"
+  },
+  {
+    "id": 131,
+    "market_code": "af",
+    "locale_code": "ps-AF",
+    "key": "ui_per_year",
+    "value": "/کال",
+    "type": "string",
+    "grp": "ui"
+  },
+  {
     "id": 111,
     "market_code": "af",
     "locale_code": "ps-AF",
     "key": "ui_pricing_note",
-    "value": "د افغانستان بیو لپاره له موږ سره اړیکه ونیسئ.",
+    "value": "ټولې بیې په پاکستانۍ روپۍ (PKR) دي. دودیز پلان غواړئ؟",
     "type": "string",
     "grp": "ui"
   },
@@ -1094,6 +1175,33 @@
     "locale_code": "ps-AF",
     "key": "ui_email_label",
     "value": "برېښنالیک",
+    "type": "string",
+    "grp": "ui"
+  },
+  {
+    "id": 132,
+    "market_code": "af",
+    "locale_code": "en-AF",
+    "key": "ui_call_for_special",
+    "value": "Call for special prices",
+    "type": "string",
+    "grp": "ui"
+  },
+  {
+    "id": 133,
+    "market_code": "af",
+    "locale_code": "fa-AF",
+    "key": "ui_call_for_special",
+    "value": "برای قیمت‌های ویژه تماس بگیرید",
+    "type": "string",
+    "grp": "ui"
+  },
+  {
+    "id": 134,
+    "market_code": "af",
+    "locale_code": "ps-AF",
+    "key": "ui_call_for_special",
+    "value": "د ځانګړو بیو لپاره اړیکه ونیسئ",
     "type": "string",
     "grp": "ui"
   }

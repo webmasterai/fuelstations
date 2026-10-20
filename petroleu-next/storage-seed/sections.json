@@ -2134,109 +2134,6 @@
     "updated_at": "2026-09-21T12:36:14.660Z"
   },
   {
-    "id": 98,
-    "market_code": "af",
-    "locale_code": "en-AF",
-    "page_slug": "pricing",
-    "section_key": "plan",
-    "sort_order": 0,
-    "title": "Starter",
-    "description": "Perfect for single station owners",
-    "content": null,
-    "data": {
-      "price": "4,999",
-      "price_yearly": "49,999",
-      "period": "month",
-      "is_popular": false,
-      "features": [
-        "1 Fuel Station",
-        "Up to 4 Nozzles",
-        "Basic Reports",
-        "Email Support",
-        "Mobile App Access"
-      ]
-    },
-    "image_url": null,
-    "image_alt": null,
-    "link_label": "Get Started",
-    "link_url": null,
-    "status": "published",
-    "is_enabled": true,
-    "is_shared": false,
-    "translation_status": "ready",
-    "published_at": "2026-09-15T10:15:45.733Z"
-  },
-  {
-    "id": 99,
-    "market_code": "af",
-    "locale_code": "en-AF",
-    "page_slug": "pricing",
-    "section_key": "plan",
-    "sort_order": 1,
-    "title": "Professional",
-    "description": "For growing fuel businesses",
-    "content": null,
-    "data": {
-      "price": "9,999",
-      "price_yearly": "99,999",
-      "period": "month",
-      "is_popular": true,
-      "features": [
-        "Up to 3 Stations",
-        "Unlimited Nozzles",
-        "Advanced Reports",
-        "Priority Support",
-        "WhatsApp Integration",
-        "Credit Management",
-        "Multi-user Access"
-      ]
-    },
-    "image_url": null,
-    "image_alt": null,
-    "link_label": "Get Started",
-    "link_url": null,
-    "status": "published",
-    "is_enabled": true,
-    "is_shared": false,
-    "translation_status": "ready",
-    "published_at": "2026-09-15T10:15:45.733Z"
-  },
-  {
-    "id": 100,
-    "market_code": "af",
-    "locale_code": "en-AF",
-    "page_slug": "pricing",
-    "section_key": "plan",
-    "sort_order": 2,
-    "title": "Enterprise",
-    "description": "For large fuel networks",
-    "content": null,
-    "data": {
-      "price": "Custom",
-      "price_yearly": "Custom",
-      "period": "month",
-      "is_popular": false,
-      "features": [
-        "Unlimited Stations",
-        "Dedicated Account Manager",
-        "Custom Integrations",
-        "On-site Training",
-        "SLA Guarantee",
-        "API Access",
-        "White-label Option"
-      ]
-    },
-    "image_url": null,
-    "image_alt": null,
-    "link_label": "Get Started",
-    "link_url": null,
-    "status": "published",
-    "is_enabled": true,
-    "is_shared": false,
-    "translation_status": "ready",
-    "published_at": "2026-09-15T10:15:45.733Z"
-  },
-  {
     "id": 101,
     "market_code": "af",
     "locale_code": "en-AF",
@@ -3884,109 +3781,6 @@
     "is_shared": false,
     "translation_status": "needs_review",
     "published_at": "2026-09-15T10:15:45.792Z"
-  },
-  {
-    "id": 174,
-    "market_code": "af",
-    "locale_code": "fa-AF",
-    "page_slug": "pricing",
-    "section_key": "plan",
-    "sort_order": 0,
-    "title": "شروعی",
-    "description": "مناسب برای مالکان یک پمپ",
-    "content": null,
-    "data": {
-      "price": "4,999",
-      "price_yearly": "49,999",
-      "period": "month",
-      "is_popular": false,
-      "features": [
-        "۱ پمپ تیل",
-        "تا ۴ نوزل",
-        "گزارش‌های اساسی",
-        "پشتیبانی ایمیل",
-        "دسترسی اپلیکیشن موبایل"
-      ]
-    },
-    "image_url": null,
-    "image_alt": null,
-    "link_label": "شروع کنید",
-    "link_url": null,
-    "status": "published",
-    "is_enabled": true,
-    "is_shared": false,
-    "translation_status": "needs_review",
-    "published_at": "2026-09-15T10:15:45.794Z"
-  },
-  {
-    "id": 175,
-    "market_code": "af",
-    "locale_code": "fa-AF",
-    "page_slug": "pricing",
-    "section_key": "plan",
-    "sort_order": 1,
-    "title": "حرفه‌ای",
-    "description": "برای تجارت‌های رو به رشد تیل",
-    "content": null,
-    "data": {
-      "price": "9,999",
-      "price_yearly": "99,999",
-      "period": "month",
-      "is_popular": true,
-      "features": [
-        "تا ۳ پمپ",
-        "نوزل نامحدود",
-        "گزارش‌های پیشرفته",
-        "پشتیبانی اولویت‌دار",
-        "یکپارچه‌سازی WhatsApp",
-        "مدیریت اعتبار",
-        "دسترسی چندکاربره"
-      ]
-    },
-    "image_url": null,
-    "image_alt": null,
-    "link_label": "شروع کنید",
-    "link_url": null,
-    "status": "published",
-    "is_enabled": true,
-    "is_shared": false,
-    "translation_status": "needs_review",
-    "published_at": "2026-09-15T10:15:45.796Z"
-  },
-  {
-    "id": 176,
-    "market_code": "af",
-    "locale_code": "fa-AF",
-    "page_slug": "pricing",
-    "section_key": "plan",
-    "sort_order": 2,
-    "title": "سازمانی",
-    "description": "برای شبکه‌های بزرگ تیل",
-    "content": null,
-    "data": {
-      "price": "سفارشی",
-      "price_yearly": "سفارشی",
-      "period": "month",
-      "is_popular": false,
-      "features": [
-        "پمپ نامحدود",
-        "مدیر حساب اختصاصی",
-        "یکپارچه‌سازی سفارشی",
-        "آموزش در محل",
-        "SLA Guarantee",
-        "API Access",
-        "گزینه وایت‌لیبل"
-      ]
-    },
-    "image_url": null,
-    "image_alt": null,
-    "link_label": "شروع کنید",
-    "link_url": null,
-    "status": "published",
-    "is_enabled": true,
-    "is_shared": false,
-    "translation_status": "needs_review",
-    "published_at": "2026-09-15T10:15:45.799Z"
   },
   {
     "id": 177,
@@ -5638,109 +5432,6 @@
     "is_shared": false,
     "translation_status": "needs_review",
     "published_at": "2026-09-15T10:15:45.860Z"
-  },
-  {
-    "id": 250,
-    "market_code": "af",
-    "locale_code": "ps-AF",
-    "page_slug": "pricing",
-    "section_key": "plan",
-    "sort_order": 0,
-    "title": "پیلونکی",
-    "description": "د یوه پمپ مالکانو لپاره مناسب",
-    "content": null,
-    "data": {
-      "price": "4,999",
-      "price_yearly": "49,999",
-      "period": "month",
-      "is_popular": false,
-      "features": [
-        "۱ تیل پمپ",
-        "تر ۴ نوزلونو",
-        "بنسټیز راپورونه",
-        "د برېښنالیک ملاتړ",
-        "د موبایل اپلیکیشن لاسرسی"
-      ]
-    },
-    "image_url": null,
-    "image_alt": null,
-    "link_label": "پیل وکړئ",
-    "link_url": null,
-    "status": "published",
-    "is_enabled": true,
-    "is_shared": false,
-    "translation_status": "needs_review",
-    "published_at": "2026-09-15T10:15:45.862Z"
-  },
-  {
-    "id": 251,
-    "market_code": "af",
-    "locale_code": "ps-AF",
-    "page_slug": "pricing",
-    "section_key": "plan",
-    "sort_order": 1,
-    "title": "مسلکي",
-    "description": "د وده کوونکو تیل سوداګریو لپاره",
-    "content": null,
-    "data": {
-      "price": "9,999",
-      "price_yearly": "99,999",
-      "period": "month",
-      "is_popular": true,
-      "features": [
-        "تر ۳ پمپونو",
-        "نامحدود نوزلونه",
-        "پرمختللي راپورونه",
-        "لومړیتوب ملاتړ",
-        "د WhatsApp یوځای کول",
-        "د اعتبار مدیریت",
-        "څو کارن لاسرسی"
-      ]
-    },
-    "image_url": null,
-    "image_alt": null,
-    "link_label": "پیل وکړئ",
-    "link_url": null,
-    "status": "published",
-    "is_enabled": true,
-    "is_shared": false,
-    "translation_status": "needs_review",
-    "published_at": "2026-09-15T10:15:45.864Z"
-  },
-  {
-    "id": 252,
-    "market_code": "af",
-    "locale_code": "ps-AF",
-    "page_slug": "pricing",
-    "section_key": "plan",
-    "sort_order": 2,
-    "title": "سازماني",
-    "description": "د لویو تیل شبکو لپاره",
-    "content": null,
-    "data": {
-      "price": "دودیز",
-      "price_yearly": "دودیز",
-      "period": "month",
-      "is_popular": false,
-      "features": [
-        "نامحدود پمپونه",
-        "ځانګړی حساب مدیر",
-        "دودیز یوځای کول",
-        "په ځای کې روزنه",
-        "SLA Guarantee",
-        "API Access",
-        "وایټ‌لیبل اختیار"
-      ]
-    },
-    "image_url": null,
-    "image_alt": null,
-    "link_label": "پیل وکړئ",
-    "link_url": null,
-    "status": "published",
-    "is_enabled": true,
-    "is_shared": false,
-    "translation_status": "needs_review",
-    "published_at": "2026-09-15T10:15:45.867Z"
   },
   {
     "id": 253,
@@ -8334,8 +8025,8 @@
     "description": "Perfect for single-location stations",
     "content": null,
     "data": {
-      "price": "1999",
-      "price_yearly": "19990",
+      "price": "",
+      "price_yearly": "",
       "period": "month",
       "is_popular": false,
       "features": [
@@ -8366,7 +8057,8 @@
       "badge": "",
       "currency": "PKR",
       "cta_text": "Contact Sales",
-      "cta_link": "/contact"
+      "cta_link": "/contact",
+      "plan_id": "lite"
     },
     "image_url": null,
     "image_alt": null,
@@ -8390,8 +8082,8 @@
     "description": "Professional version is developed for professional accountants and finance managers to gain maximum control and information of the petrol station operation.",
     "content": null,
     "data": {
-      "price": "3999",
-      "price_yearly": "39990",
+      "price": "",
+      "price_yearly": "",
       "period": "month",
       "is_popular": true,
       "features": [
@@ -8434,7 +8126,8 @@
       "badge": "Most Popular",
       "currency": "PKR",
       "cta_text": "Contact Sales",
-      "cta_link": "/contact"
+      "cta_link": "/contact",
+      "plan_id": "professional"
     },
     "image_url": null,
     "image_alt": null,
@@ -9991,8 +9684,8 @@
     "updated_at": "2026-09-22T07:51:48.876Z",
     "data": {
       "name": "Automation Station Version",
-      "price": "6999",
-      "price_yearly": "69990",
+      "price": "",
+      "price_yearly": "",
       "period": "month",
       "price_suffix": "/month",
       "is_popular": false,
@@ -10038,7 +9731,8 @@
         }
       ],
       "cta_text": "Contact Sales",
-      "cta_link": "/contact"
+      "cta_link": "/contact",
+      "plan_id": "automation"
     }
   },
   {
@@ -10058,8 +9752,8 @@
     "updated_at": "2026-09-22T07:51:48.876Z",
     "data": {
       "name": "Multi Station Sites",
-      "price": "call for special prices",
-      "price_yearly": "call for special prices",
+      "price": "",
+      "price_yearly": "",
       "period": "month",
       "price_suffix": "/month",
       "is_popular": false,
@@ -10097,7 +9791,8 @@
         }
       ],
       "cta_text": "Contact Sales",
-      "cta_link": "/contact"
+      "cta_link": "/contact",
+      "plan_id": "multi"
     }
   },
   {
@@ -28844,7 +28539,7 @@
     "data": {
       "brand_name": "پترولیو",
       "top_bar_enabled": true,
-      "top_bar_left_text": "تست ذخیره — نرم‌افزار پمپ تیل",
+      "top_bar_left_text": "Petroleu — نرم‌افزار پمپ تیل برای افغانستان",
       "phone_label": "تلفن",
       "phone": "0325 7865000",
       "phone_tel": " 0325 786500",
@@ -28871,7 +28566,7 @@
     "page_slug": "layout",
     "section_key": "footer",
     "title": "پترولیو",
-    "description": "تست ذخیره — نرم‌افزار پمپ تیل",
+    "description": "ساخته‌شده برای پمپ‌های تیل افغانستان",
     "content": null,
     "image_url": "/media/petroleu-logo.png",
     "image_alt": "Petroleu",
@@ -28907,7 +28602,7 @@
       "refund_label": "",
       "admin_login_label": "ورود مدیر",
       "image_media_id": 29,
-      "top_bar_left_text": "تست ذخیره — نرم‌افزار پمپ تیل"
+      "top_bar_left_text": "Petroleu — نرم‌افزار پمپ تیل برای افغانستان"
     },
     "created_at": "2026-09-26T07:46:24.558Z",
     "updated_at": "2026-09-30T11:45:33.828Z",
@@ -28933,7 +28628,7 @@
     "data": {
       "brand_name": "پترولیو",
       "top_bar_enabled": true,
-      "top_bar_left_text": "د ذخیره ازموینه — د تیل پمپ سافټویر",
+      "top_bar_left_text": "Petroleu — د افغانستان لپاره د تیل پمپ سافټویر",
       "phone_label": "تلیفون",
       "phone": "0325 7865000",
       "phone_tel": " 0325 7865000",
@@ -28960,7 +28655,7 @@
     "page_slug": "layout",
     "section_key": "footer",
     "title": "پترولیو",
-    "description": "د ذخیره ازموینه — د تیل پمپ سافټویر",
+    "description": "د افغانستان د تیل پمپونو لپاره جوړ شوی",
     "content": null,
     "image_url": "/media/petroleu-logo.png",
     "image_alt": "Petroleu",
@@ -28996,7 +28691,7 @@
       "refund_label": "",
       "admin_login_label": "د مدیر ننوتل",
       "image_media_id": 29,
-      "top_bar_left_text": "د ذخیره ازموینه — د تیل پمپ سافټویر"
+      "top_bar_left_text": "Petroleu — د افغانستان لپاره د تیل پمپ سافټویر"
     },
     "created_at": "2026-09-26T07:46:24.558Z",
     "updated_at": "2026-09-30T11:45:33.829Z",
@@ -33278,5 +32973,717 @@
     "sort_order": 99,
     "data": {},
     "id": 1386
+  },
+  {
+    "id": 1399,
+    "market_code": "af",
+    "locale_code": "en-AF",
+    "page_slug": "pricing",
+    "section_key": "plan",
+    "sort_order": 1,
+    "title": "Lite Version",
+    "description": "Perfect for single-location stations",
+    "content": null,
+    "data": {
+      "plan_id": "lite",
+      "price": "",
+      "price_yearly": "",
+      "period": "month",
+      "is_popular": false,
+      "features": [
+        {
+          "feature_text": "For 1 user account.",
+          "is_included": true
+        },
+        {
+          "feature_text": "Purchase - Fuel and Lubricants",
+          "is_included": true
+        },
+        {
+          "feature_text": "Sale - Nozzle sale, bulk sale, credit sale, card sale",
+          "is_included": true
+        },
+        {
+          "feature_text": "Inventory - Tank Stock - Dip Gain/loss - Lube Stock",
+          "is_included": true
+        },
+        {
+          "feature_text": "Accounts - Ledgers, Cash Book, Profit/loss, Balance Sheet",
+          "is_included": true
+        }
+      ],
+      "name": "Lite Version",
+      "popular": false,
+      "badge": "",
+      "currency": "PKR"
+    },
+    "image_url": null,
+    "image_alt": null,
+    "link_label": "Contact Sales",
+    "link_url": "/contact",
+    "status": "published",
+    "is_enabled": true,
+    "is_shared": false,
+    "translation_status": "ready",
+    "published_at": "2026-10-20T11:39:18.523Z"
+  },
+  {
+    "id": 1400,
+    "market_code": "af",
+    "locale_code": "en-AF",
+    "page_slug": "pricing",
+    "section_key": "plan",
+    "sort_order": 2,
+    "title": "Professional Version",
+    "description": "Professional version is developed for professional accountants and finance managers to gain maximum control and information of the petrol station operation.",
+    "content": null,
+    "data": {
+      "plan_id": "professional",
+      "price": "",
+      "price_yearly": "",
+      "period": "month",
+      "is_popular": true,
+      "features": [
+        {
+          "feature_text": "Up to 5 user accounts",
+          "is_included": true
+        },
+        {
+          "feature_text": "Purchase - Fuel and Lubricants",
+          "is_included": true
+        },
+        {
+          "feature_text": "Sale - Nozzle sale, bulk sale, credit sale, card sale",
+          "is_included": true
+        },
+        {
+          "feature_text": "Inventory - Tank Stock - Dip Gain/loss - Lube Stock",
+          "is_included": true
+        },
+        {
+          "feature_text": "Accounts - Ledgers, Cash Book, Aging, Profit/loss, Balance Sheet",
+          "is_included": true
+        },
+        {
+          "feature_text": "Payroll - Attendance, Advance, Loan, Overtime, Salary sheet and Salary slip",
+          "is_included": true
+        },
+        {
+          "feature_text": "WhatsApp messages sending.",
+          "is_included": true
+        },
+        {
+          "feature_text": "AI Reporting and Business Analysis",
+          "is_included": true
+        }
+      ],
+      "name": "Professional Version",
+      "popular": true,
+      "badge": "Most Popular",
+      "currency": "PKR"
+    },
+    "image_url": null,
+    "image_alt": null,
+    "link_label": "Contact Sales",
+    "link_url": "/contact",
+    "status": "published",
+    "is_enabled": true,
+    "is_shared": false,
+    "translation_status": "ready",
+    "published_at": "2026-10-20T11:39:18.523Z"
+  },
+  {
+    "id": 1401,
+    "market_code": "af",
+    "locale_code": "en-AF",
+    "page_slug": "pricing",
+    "section_key": "plan",
+    "sort_order": 3,
+    "title": "Automation Station Version",
+    "description": "",
+    "content": null,
+    "data": {
+      "plan_id": "automation",
+      "price": "",
+      "price_yearly": "",
+      "period": "month",
+      "is_popular": false,
+      "features": [
+        {
+          "feature_text": "Upto 5 user accounts.",
+          "is_included": true
+        },
+        {
+          "feature_text": "Live Sale Monitoring with dispenser Nozzles Integration",
+          "is_included": true
+        },
+        {
+          "feature_text": "Live Tank Stock Monitoring with ATG",
+          "is_included": true
+        },
+        {
+          "feature_text": "Purchase - Fuel and Lubricants",
+          "is_included": true
+        },
+        {
+          "feature_text": "Sale - Nozzle sale, bulk sale, credit sale, card sale",
+          "is_included": true
+        },
+        {
+          "feature_text": "Credit Billing - Monthly credit sale bills printing and sending on WhatsApp numbers.",
+          "is_included": true
+        },
+        {
+          "feature_text": "Inventory - Tank Stock - Dip Gain/loss - Lube Stock",
+          "is_included": true
+        },
+        {
+          "feature_text": "Accounts - Ledgers, Cash Book, Aging, Profit/loss, Balance Sheet",
+          "is_included": true
+        },
+        {
+          "feature_text": "Payroll - Attendance, Advance, Loan, Overtime, Salary sheet and Salary slip",
+          "is_included": true
+        }
+      ],
+      "name": "Automation Station Version",
+      "popular": false,
+      "badge": "",
+      "currency": "PKR"
+    },
+    "image_url": null,
+    "image_alt": null,
+    "link_label": "Contact Sales",
+    "link_url": "/contact",
+    "status": "published",
+    "is_enabled": true,
+    "is_shared": false,
+    "translation_status": "ready",
+    "published_at": "2026-10-20T11:39:18.523Z"
+  },
+  {
+    "id": 1402,
+    "market_code": "af",
+    "locale_code": "en-AF",
+    "page_slug": "pricing",
+    "section_key": "plan",
+    "sort_order": 4,
+    "title": "Multi Station Sites",
+    "description": "",
+    "content": null,
+    "data": {
+      "plan_id": "multi",
+      "price": "",
+      "price_yearly": "",
+      "period": "month",
+      "is_popular": false,
+      "features": [
+        {
+          "feature_text": "Purchase - Fuel and Lubricants",
+          "is_included": true
+        },
+        {
+          "feature_text": "Sale - Nozzle sale, bulk sale, credit sale, card sale",
+          "is_included": true
+        },
+        {
+          "feature_text": "Inventory - Tank Stock - Dip Gain/loss - Lube Stock",
+          "is_included": true
+        },
+        {
+          "feature_text": "Accounts - Ledgers, Cash Book, Aging, Profit/loss, Balance Sheet",
+          "is_included": true
+        },
+        {
+          "feature_text": "Payroll - Attendance, Advance, Loan, Overtime, Salary sheet and Salary slip",
+          "is_included": true
+        },
+        {
+          "feature_text": "WhatsApp messages sending.",
+          "is_included": true
+        },
+        {
+          "feature_text": "AI Reporting and Business Analysis",
+          "is_included": true
+        }
+      ],
+      "name": "Multi Station Sites",
+      "popular": false,
+      "badge": "",
+      "currency": "PKR"
+    },
+    "image_url": null,
+    "image_alt": null,
+    "link_label": "Contact Sales",
+    "link_url": "/contact",
+    "status": "published",
+    "is_enabled": true,
+    "is_shared": false,
+    "translation_status": "ready",
+    "published_at": "2026-10-20T11:39:18.523Z"
+  },
+  {
+    "id": 1403,
+    "market_code": "af",
+    "locale_code": "fa-AF",
+    "page_slug": "pricing",
+    "section_key": "plan",
+    "sort_order": 1,
+    "title": "نسخه لایت",
+    "description": "مناسب برای پمپ‌های تک‌محل",
+    "content": null,
+    "data": {
+      "plan_id": "lite",
+      "price": "",
+      "price_yearly": "",
+      "period": "month",
+      "is_popular": false,
+      "features": [
+        {
+          "feature_text": "برای ۱ حساب کاربری.",
+          "is_included": true
+        },
+        {
+          "feature_text": "خرید - تیل و روان‌کننده‌ها",
+          "is_included": true
+        },
+        {
+          "feature_text": "فروش - فروش نوزل، فروش عمده، فروش اعتباری، فروش کارتی",
+          "is_included": true
+        },
+        {
+          "feature_text": "موجودی - موجودی تانک - افزایش/کاهش دیپ - موجودی روان‌کننده",
+          "is_included": true
+        },
+        {
+          "feature_text": "حسابات - دفترکل، دفتر نقدی، سود/زیان، بیلانس‌شیت",
+          "is_included": true
+        }
+      ]
+    },
+    "image_url": null,
+    "image_alt": null,
+    "link_label": "تماس با فروش",
+    "link_url": null,
+    "status": "published",
+    "is_enabled": true,
+    "is_shared": false,
+    "translation_status": "needs_review",
+    "published_at": "2026-10-20T11:39:18.523Z"
+  },
+  {
+    "id": 1404,
+    "market_code": "af",
+    "locale_code": "fa-AF",
+    "page_slug": "pricing",
+    "section_key": "plan",
+    "sort_order": 2,
+    "title": "نسخه حرفه‌ای",
+    "description": "نسخه حرفه‌ای برای حسابداران و مدیران مالی ساخته شده تا کنترل و اطلاعات کامل از عملیات پمپ تیل داشته باشند.",
+    "content": null,
+    "data": {
+      "plan_id": "professional",
+      "price": "",
+      "price_yearly": "",
+      "period": "month",
+      "is_popular": true,
+      "features": [
+        {
+          "feature_text": "تا ۵ حساب کاربری",
+          "is_included": true
+        },
+        {
+          "feature_text": "خرید - تیل و روان‌کننده‌ها",
+          "is_included": true
+        },
+        {
+          "feature_text": "فروش - فروش نوزل، فروش عمده، فروش اعتباری، فروش کارتی",
+          "is_included": true
+        },
+        {
+          "feature_text": "موجودی - موجودی تانک - افزایش/کاهش دیپ - موجودی روان‌کننده",
+          "is_included": true
+        },
+        {
+          "feature_text": "حسابات - دفترکل، دفتر نقدی، Aging، سود/زیان، بیلانس‌شیت",
+          "is_included": true
+        },
+        {
+          "feature_text": "معاشات - حاضری، پیش‌پرداخت، قرضه، اضافه‌کاری، ورق معاش و فیش معاش",
+          "is_included": true
+        },
+        {
+          "feature_text": "ارسال پیام‌های WhatsApp.",
+          "is_included": true
+        },
+        {
+          "feature_text": "گزارش‌گیری AI و تحلیل تجارت",
+          "is_included": true
+        }
+      ]
+    },
+    "image_url": null,
+    "image_alt": null,
+    "link_label": "تماس با فروش",
+    "link_url": null,
+    "status": "published",
+    "is_enabled": true,
+    "is_shared": false,
+    "translation_status": "needs_review",
+    "published_at": "2026-10-20T11:39:18.523Z"
+  },
+  {
+    "id": 1405,
+    "market_code": "af",
+    "locale_code": "fa-AF",
+    "page_slug": "pricing",
+    "section_key": "plan",
+    "sort_order": 3,
+    "title": "نسخه ایستگاه اتوماسیون",
+    "description": "",
+    "content": null,
+    "data": {
+      "plan_id": "automation",
+      "price": "",
+      "price_yearly": "",
+      "period": "month",
+      "is_popular": false,
+      "features": [
+        {
+          "feature_text": "تا ۵ حساب کاربری.",
+          "is_included": true
+        },
+        {
+          "feature_text": "نظارت زنده فروش با یکپارچه‌سازی نوزل دیسپنسر",
+          "is_included": true
+        },
+        {
+          "feature_text": "نظارت زنده موجودی تانک با ATG",
+          "is_included": true
+        },
+        {
+          "feature_text": "خرید - تیل و روان‌کننده‌ها",
+          "is_included": true
+        },
+        {
+          "feature_text": "فروش - فروش نوزل، فروش عمده، فروش اعتباری، فروش کارتی",
+          "is_included": true
+        },
+        {
+          "feature_text": "صورتحساب اعتباری - چاپ بل فروش اعتباری ماهانه و ارسال به شماره‌های WhatsApp.",
+          "is_included": true
+        },
+        {
+          "feature_text": "موجودی - موجودی تانک - افزایش/کاهش دیپ - موجودی روان‌کننده",
+          "is_included": true
+        },
+        {
+          "feature_text": "حسابات - دفترکل، دفتر نقدی، Aging، سود/زیان، بیلانس‌شیت",
+          "is_included": true
+        },
+        {
+          "feature_text": "معاشات - حاضری، پیش‌پرداخت، قرضه، اضافه‌کاری، ورق معاش و فیش معاش",
+          "is_included": true
+        }
+      ]
+    },
+    "image_url": null,
+    "image_alt": null,
+    "link_label": "تماس با فروش",
+    "link_url": null,
+    "status": "published",
+    "is_enabled": true,
+    "is_shared": false,
+    "translation_status": "needs_review",
+    "published_at": "2026-10-20T11:39:18.523Z"
+  },
+  {
+    "id": 1406,
+    "market_code": "af",
+    "locale_code": "fa-AF",
+    "page_slug": "pricing",
+    "section_key": "plan",
+    "sort_order": 4,
+    "title": "سایت‌های چند پمپی",
+    "description": "",
+    "content": null,
+    "data": {
+      "plan_id": "multi",
+      "price": "",
+      "price_yearly": "",
+      "period": "month",
+      "is_popular": false,
+      "features": [
+        {
+          "feature_text": "خرید - تیل و روان‌کننده‌ها",
+          "is_included": true
+        },
+        {
+          "feature_text": "فروش - فروش نوزل، فروش عمده، فروش اعتباری، فروش کارتی",
+          "is_included": true
+        },
+        {
+          "feature_text": "موجودی - موجودی تانک - افزایش/کاهش دیپ - موجودی روان‌کننده",
+          "is_included": true
+        },
+        {
+          "feature_text": "حسابات - دفترکل، دفتر نقدی، Aging، سود/زیان، بیلانس‌شیت",
+          "is_included": true
+        },
+        {
+          "feature_text": "معاشات - حاضری، پیش‌پرداخت، قرضه، اضافه‌کاری، ورق معاش و فیش معاش",
+          "is_included": true
+        },
+        {
+          "feature_text": "ارسال پیام‌های WhatsApp.",
+          "is_included": true
+        },
+        {
+          "feature_text": "گزارش‌گیری AI و تحلیل تجارت",
+          "is_included": true
+        }
+      ]
+    },
+    "image_url": null,
+    "image_alt": null,
+    "link_label": "تماس با فروش",
+    "link_url": null,
+    "status": "published",
+    "is_enabled": true,
+    "is_shared": false,
+    "translation_status": "needs_review",
+    "published_at": "2026-10-20T11:39:18.523Z"
+  },
+  {
+    "id": 1407,
+    "market_code": "af",
+    "locale_code": "ps-AF",
+    "page_slug": "pricing",
+    "section_key": "plan",
+    "sort_order": 1,
+    "title": "لایت نسخه",
+    "description": "د یوه ځای پمپونو لپاره مناسب",
+    "content": null,
+    "data": {
+      "plan_id": "lite",
+      "price": "",
+      "price_yearly": "",
+      "period": "month",
+      "is_popular": false,
+      "features": [
+        {
+          "feature_text": "د ۱ کارن حساب لپاره.",
+          "is_included": true
+        },
+        {
+          "feature_text": "پیرود - تیل او روانونکي",
+          "is_included": true
+        },
+        {
+          "feature_text": "پلور - نوزل پلور، عمده پلور، اعتباري پلور، کارت پلور",
+          "is_included": true
+        },
+        {
+          "feature_text": "موجودي - ټانک موجودي - ډیپ زیات/کمښت - روانونکي موجودي",
+          "is_included": true
+        },
+        {
+          "feature_text": "حسابونه - لیدجرونه، نغدي کتاب، ګټه/زیان، بیلانس شیټ",
+          "is_included": true
+        }
+      ]
+    },
+    "image_url": null,
+    "image_alt": null,
+    "link_label": "له پلور سره اړیکه",
+    "link_url": null,
+    "status": "published",
+    "is_enabled": true,
+    "is_shared": false,
+    "translation_status": "needs_review",
+    "published_at": "2026-10-20T11:39:18.523Z"
+  },
+  {
+    "id": 1408,
+    "market_code": "af",
+    "locale_code": "ps-AF",
+    "page_slug": "pricing",
+    "section_key": "plan",
+    "sort_order": 2,
+    "title": "مسلکي نسخه",
+    "description": "مسلکي نسخه د مسلکي حسابدارانو او مالي مدیرانو لپاره جوړه شوې ترڅو د تیل پمپ عملیاتو بشپړ کنټرول او معلومات ولري.",
+    "content": null,
+    "data": {
+      "plan_id": "professional",
+      "price": "",
+      "price_yearly": "",
+      "period": "month",
+      "is_popular": true,
+      "features": [
+        {
+          "feature_text": "تر ۵ کارن حسابونو",
+          "is_included": true
+        },
+        {
+          "feature_text": "پیرود - تیل او روانونکي",
+          "is_included": true
+        },
+        {
+          "feature_text": "پلور - نوزل پلور، عمده پلور، اعتباري پلور، کارت پلور",
+          "is_included": true
+        },
+        {
+          "feature_text": "موجودي - ټانک موجودي - ډیپ زیات/کمښت - روانونکي موجودي",
+          "is_included": true
+        },
+        {
+          "feature_text": "حسابونه - لیدجرونه، نغدي کتاب، Aging، ګټه/زیان، بیلانس شیټ",
+          "is_included": true
+        },
+        {
+          "feature_text": "معاشونه - حاضري، پیشکی، پور، اضافي وخت، معاش پاڼه او معاش فیش",
+          "is_included": true
+        },
+        {
+          "feature_text": "د WhatsApp پیغامونو لیږل.",
+          "is_included": true
+        },
+        {
+          "feature_text": "AI راپورونه او سوداګریز تحلیل",
+          "is_included": true
+        }
+      ]
+    },
+    "image_url": null,
+    "image_alt": null,
+    "link_label": "له پلور سره اړیکه",
+    "link_url": null,
+    "status": "published",
+    "is_enabled": true,
+    "is_shared": false,
+    "translation_status": "needs_review",
+    "published_at": "2026-10-20T11:39:18.523Z"
+  },
+  {
+    "id": 1409,
+    "market_code": "af",
+    "locale_code": "ps-AF",
+    "page_slug": "pricing",
+    "section_key": "plan",
+    "sort_order": 3,
+    "title": "اتومات سټیشن نسخه",
+    "description": "",
+    "content": null,
+    "data": {
+      "plan_id": "automation",
+      "price": "",
+      "price_yearly": "",
+      "period": "month",
+      "is_popular": false,
+      "features": [
+        {
+          "feature_text": "تر ۵ کارن حسابونو.",
+          "is_included": true
+        },
+        {
+          "feature_text": "د دیسپنسر نوزلونو یوځای کولو سره ژوندی پلور څارنه",
+          "is_included": true
+        },
+        {
+          "feature_text": "د ATG سره ژوندی ټانک موجودي څارنه",
+          "is_included": true
+        },
+        {
+          "feature_text": "پیرود - تیل او روانونکي",
+          "is_included": true
+        },
+        {
+          "feature_text": "پلور - نوزل پلور، عمده پلور، اعتباري پلور، کارت پلور",
+          "is_included": true
+        },
+        {
+          "feature_text": "اعتباري بلینګ - میاشتنی اعتباري پلور بلونه چاپ او WhatsApp شمېرو ته لیږل.",
+          "is_included": true
+        },
+        {
+          "feature_text": "موجودي - ټانک موجودي - ډیپ زیات/کمښت - روانونکي موجودي",
+          "is_included": true
+        },
+        {
+          "feature_text": "حسابونه - لیدجرونه، نغدي کتاب، Aging، ګټه/زیان، بیلانس شیټ",
+          "is_included": true
+        },
+        {
+          "feature_text": "معاشونه - حاضري، پیشکی، پور، اضافي وخت، معاش پاڼه او معاش فیش",
+          "is_included": true
+        }
+      ]
+    },
+    "image_url": null,
+    "image_alt": null,
+    "link_label": "له پلور سره اړیکه",
+    "link_url": null,
+    "status": "published",
+    "is_enabled": true,
+    "is_shared": false,
+    "translation_status": "needs_review",
+    "published_at": "2026-10-20T11:39:18.523Z"
+  },
+  {
+    "id": 1410,
+    "market_code": "af",
+    "locale_code": "ps-AF",
+    "page_slug": "pricing",
+    "section_key": "plan",
+    "sort_order": 4,
+    "title": "څو پمپ سایټونه",
+    "description": "",
+    "content": null,
+    "data": {
+      "plan_id": "multi",
+      "price": "",
+      "price_yearly": "",
+      "period": "month",
+      "is_popular": false,
+      "features": [
+        {
+          "feature_text": "پیرود - تیل او روانونکي",
+          "is_included": true
+        },
+        {
+          "feature_text": "پلور - نوزل پلور، عمده پلور، اعتباري پلور، کارت پلور",
+          "is_included": true
+        },
+        {
+          "feature_text": "موجودي - ټانک موجودي - ډیپ زیات/کمښت - روانونکي موجودي",
+          "is_included": true
+        },
+        {
+          "feature_text": "حسابونه - لیدجرونه، نغدي کتاب، Aging، ګټه/زیان، بیلانس شیټ",
+          "is_included": true
+        },
+        {
+          "feature_text": "معاشونه - حاضري، پیشکی، پور، اضافي وخت، معاش پاڼه او معاش فیش",
+          "is_included": true
+        },
+        {
+          "feature_text": "د WhatsApp پیغامونو لیږل.",
+          "is_included": true
+        },
+        {
+          "feature_text": "AI راپورونه او سوداګریز تحلیل",
+          "is_included": true
+        }
+      ]
+    },
+    "image_url": null,
+    "image_alt": null,
+    "link_label": "له پلور سره اړیکه",
+    "link_url": null,
+    "status": "published",
+    "is_enabled": true,
+    "is_shared": false,
+    "translation_status": "needs_review",
+    "published_at": "2026-10-20T11:39:18.523Z"
   }
 ]

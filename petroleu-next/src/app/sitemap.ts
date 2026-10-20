@@ -26,8 +26,11 @@ function normalizePath(raw?: string | null, fallbackSlug?: string): string | nul
   if (!path) return null
   if (!path.startsWith('/')) path = `/${path}`
   path = path.replace(/\/+$/, '') || '/'
-  if (BLOCKED_PATHS.has(path)) return null
+    if (BLOCKED_PATHS.has(path)) return null
   if (path.startsWith('/admin')) return null
+  // Prefer /privacy-policy (301 from /privacy); never list the alias.
+  if (path === '/privacy' || /\/privacy$/.test(path)) return null
+  if (path === '/get-started' || /\/get-started$/.test(path)) return null
   // Reject absolute foreign hosts accidentally stored in frontend_path
   if (/^https?:\/\//i.test(raw || '')) {
     try {
@@ -42,10 +45,15 @@ function normalizePath(raw?: string | null, fallbackSlug?: string): string | nul
 }
 
 function toEntry(path: string, lastModified?: string | Date | null): MetadataRoute.Sitemap[number] {
-  return {
+  const entry: MetadataRoute.Sitemap[number] = {
     url: path === '/' ? `${site}/` : `${site}${path}`,
-    lastModified: lastModified ? new Date(lastModified) : new Date(),
   }
+  // Only emit lastmod when we have a real content timestamp — never fabricate "now".
+  if (lastModified) {
+    const d = new Date(lastModified)
+    if (!Number.isNaN(d.getTime())) entry.lastModified = d
+  }
+  return entry
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -83,9 +91,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/analytics',
     '/developers',
     '/product/reports',
-    '/get-started',
     '/privacy-policy',
-    '/privacy',
   ]
   for (const p of corePaths) push(p)
 

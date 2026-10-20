@@ -1,7 +1,5 @@
-'use client'
+import { redirect } from 'next/navigation'
 
-import Page from '@/legacy-pages/marketing/GetStartedPage'
-
-export default function RoutePage() {
-  return <Page />
+export default function GetStartedRedirect() {
+  redirect('/af/contact')
 }

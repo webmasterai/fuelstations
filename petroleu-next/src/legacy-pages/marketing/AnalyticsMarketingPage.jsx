@@ -1,3 +1,5 @@
+'use client'
+
 import { Link } from 'react-router-dom'
 import {
   BarChart3,
@@ -130,11 +132,11 @@ export default function AnalyticsMarketingPage() {
                 {hero.badge}
               </MBadge>
             ) : null}
-            {hero.title ? (
-              <h1 className="text-balance text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-                {hero.title}
-              </h1>
-            ) : null}
+            <h1 className="text-balance text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+              {hero.title ||
+                copy.analytics_h1 ||
+                (isAfghanistan ? 'Analytics' : 'Real-Time Insights for Smarter Decisions')}
+            </h1>
             {hero.subtitle ? (
               <p className="mx-auto mt-6 max-w-2xl text-pretty text-lg text-muted-foreground">
                 {hero.subtitle}

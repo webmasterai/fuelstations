@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Check, MessageCircle } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { MButton, MBadge } from './ui'
@@ -7,17 +7,42 @@ import { useMarketLocale } from '../../context/MarketLocaleContext'
 import { useSectionHeading } from '../../hooks/useSectionHeading'
 import { useUiCopy } from '../../hooks/useUiCopy'
 import { useCmsList } from '../../hooks/useCmsList'
+import { useCmsQuery } from '../../hooks/useCmsQuery'
 import { PETROLEU_PRICING_PLANS, formatPlanPrice, planShowsPeriod } from '../../content/petroleuPricingPlans'
 
+function resolveDisplayPrice(plan, labels) {
+  const raw = String(plan.price || '').trim()
+  if (planShowsPeriod(raw)) {
+    return { text: formatPlanPrice(raw, plan.currency || labels.currency || ''), showPeriod: true }
+  }
+  // Empty / generic contact → locale contact-for-pricing (only when no amount).
+  if (!raw || /^contact for pricing$/i.test(raw)) {
+    return {
+      text: labels.contact_for_pricing || raw || '',
+      showPeriod: false,
+    }
+  }
+  // Special/custom plans → locale "call for special prices" (not English market sentinel).
+  if (/call|special|custom|quote|سفارشی|دودیز/i.test(raw)) {
+    return {
+      text: labels.call_for_special || raw,
+      showPeriod: false,
+    }
+  }
+  return { text: formatPlanPrice(raw, plan.currency || labels.currency || ''), showPeriod: false }
+}
+
 function PricingPlanCard({ plan, isYearly, whatsappUrl, labels }) {
+  const currency = plan.currency || labels.currency || ''
   const cardClass = plan.popular
     ? 'relative h-full rounded-2xl border bg-card p-8 border-primary shadow-xl ring-2 ring-primary'
     : 'relative h-full rounded-2xl border border-border bg-card p-8'
 
   const buttonVariant = plan.popular ? 'default' : 'secondary'
-  const contactSales = plan.cta_text || labels.contact_sales || 'Contact Sales'
-  const mostPopular = plan.badge || labels.most_popular || 'Most Popular'
+  const contactSales = plan.cta_text || labels.contact_sales || labels.get_started || ''
+  const mostPopular = plan.badge || labels.most_popular || ''
   const ctaHref = plan.cta_link || null
+  const { text: priceText, showPeriod } = resolveDisplayPrice({ ...plan, currency }, labels)
 
   return (
     <div className={cardClass}>
@@ -34,12 +59,14 @@ function PricingPlanCard({ plan, isYearly, whatsappUrl, labels }) {
         ) : null}
 
         <div className="mt-6">
-          <span className="text-4xl font-bold text-foreground">{formatPlanPrice(plan.price)}</span>
-          {planShowsPeriod(plan.price) && (
+          <span className="text-4xl font-bold text-foreground">{priceText}</span>
+          {showPeriod ? (
             <span className="text-muted-foreground">
-              {plan.price_suffix || `/${isYearly ? 'year' : 'month'}`}
+              {plan.price_suffix ||
+                (isYearly ? labels.per_year : labels.per_month) ||
+                ''}
             </span>
-          )}
+          ) : null}
         </div>
       </div>
 
@@ -91,53 +118,83 @@ function normalizeFeatures(raw) {
     .filter(Boolean)
 }
 
-function mapPlans(rows, yearlyMode) {
-  return rows.map((p) => ({
-    id: p.id,
-    name: p.name || p.title || p.heading || '',
-    price: yearlyMode
-      ? p.price_yearly || p.priceYearly || p.yearly_price || p.price
-      : p.price ?? p.monthly_price ?? p.amount ?? '',
-    price_suffix: p.price_suffix || p.priceSuffix || '',
-    description: p.description || p.subheading || '',
-    features: normalizeFeatures(p.features),
-    popular: !!(p.is_popular ?? p.popular),
-    badge: p.badge || (p.is_popular || p.popular ? 'Most Popular' : ''),
-    cta_text: p.cta_text || p.link_label || p.primary_button || '',
-    cta_link: p.cta_link || p.link_url || '',
-  }))
+function mapPlans(rows, yearlyMode, periodSuffix) {
+  return rows.map((p) => {
+    const monthly = p.price ?? p.monthly_price ?? p.amount ?? ''
+    const yearly = p.price_yearly || p.priceYearly || p.yearly_price || ''
+    const price = yearlyMode ? yearly : monthly
+    return {
+      id: p.id || p.plan_id,
+      plan_id: p.plan_id,
+      name: p.name || p.title || p.heading || '',
+      price,
+      price_on_request: yearlyMode
+        ? !planShowsPeriod(yearly)
+        : !!(p.price_on_request || !planShowsPeriod(monthly)),
+      price_suffix: periodSuffix,
+      currency: p.currency || '',
+      description: p.description || p.subheading || '',
+      features: normalizeFeatures(p.features),
+      popular: !!(p.is_popular ?? p.popular),
+      // Never inject English badge — card uses locale most_popular when popular.
+      badge: typeof p.badge === 'string' ? p.badge : '',
+      cta_text: p.cta_text || p.link_label || p.primary_button || '',
+      cta_link: p.cta_link || p.link_url || '',
+    }
+  })
 }
 
 export function PricingSection({ hideHeading = false, staticOnly = false }) {
   const [isYearly, setIsYearly] = useState(false)
   const { market } = useMarketLocale()
-  const { copy, mp, whatsappUrl: afWhatsapp } = useUiCopy()
+  const { copy, mp, whatsappUrl: afWhatsapp, isAfghanistan } = useUiCopy()
+  const { data: marketMeta } = useCmsQuery(['market-pricing'], '/market-pricing', {
+    enabled: !staticOnly,
+    staleTime: 30_000,
+  })
+  const trialSubtitle =
+    marketMeta?.trialEnabled && marketMeta?.trialText
+      ? marketMeta.trialText
+      : market === 'af'
+        ? ''
+        : 'Choose the plan that fits your fuel station.'
   const heading = useSectionHeading('pricing', {
-    eyebrow: 'Best Pricing',
-    title: 'Simple, Transparent Pricing',
-    subtitle: 'Choose the plan that fits your fuel station. All plans include a 14-day free trial.',
+    eyebrow: isAfghanistan ? '' : 'Best Pricing',
+    title: isAfghanistan ? '' : 'Simple, Transparent Pricing',
+    subtitle: trialSubtitle || (isAfghanistan ? '' : 'Choose the plan that fits your fuel station.'),
   })
 
-  // CMS success (including []) wins. Never restore hardcoded plans after delete.
-  // Error/loading → empty (no Starter/Lite invent). staticOnly keeps design reference only.
+  // Amounts come from market-pricing (merged server-side into /pricing). Locale only supplies copy.
   const { items: cmsRows, fromCms } = useCmsList(['pricing-plans'], '/pricing', {
     enabled: !staticOnly,
     fallback: [],
   })
 
+  const monthSuffix = copy.per_month || (isAfghanistan ? '' : '/month')
+  const yearSuffix = copy.per_year || (isAfghanistan ? '' : '/year')
+
   const monthly = staticOnly
     ? PETROLEU_PRICING_PLANS.monthly
     : fromCms
-      ? mapPlans(cmsRows, false)
+      ? mapPlans(cmsRows, false, monthSuffix)
       : []
 
   const yearly = staticOnly
     ? PETROLEU_PRICING_PLANS.yearly
     : fromCms
-      ? mapPlans(cmsRows, true)
+      ? mapPlans(cmsRows, true, yearSuffix)
       : []
 
-  const plans = isYearly ? yearly : monthly
+  // Always show Monthly / Yearly toggle; Yearly only activates when CMS has valid yearly prices.
+  const yearlySelectable = staticOnly
+    ? (PETROLEU_PRICING_PLANS.yearly || []).some((p) => planShowsPeriod(p.price))
+    : marketMeta?.yearlySelectable === true
+
+  useEffect(() => {
+    if (!yearlySelectable && isYearly) setIsYearly(false)
+  }, [yearlySelectable, isYearly])
+
+  const plans = yearlySelectable && isYearly ? yearly : monthly
   if (!staticOnly && plans.length === 0) return null
 
   const whatsappUrl =
@@ -145,19 +202,32 @@ export function PricingSection({ hideHeading = false, staticOnly = false }) {
       ? afWhatsapp
       : `https://wa.me/${websiteContent.brand.whatsappNumber}?text=${encodeURIComponent(websiteContent.brand.whatsappMessage)}`
 
+  const currency = marketMeta?.currency || (market === 'pk' ? 'PKR' : '')
+  // AF: never fall back to English chrome labels — CMS settings must supply them.
   const labels = {
-    contact_sales: copy.contact_sales || 'Contact Sales',
-    most_popular: copy.most_popular || 'Most Popular',
+    contact_sales: copy.contact_sales || (isAfghanistan ? '' : 'Contact Sales'),
+    get_started: copy.get_started || (isAfghanistan ? '' : 'Get Started'),
+    most_popular: copy.most_popular || (isAfghanistan ? '' : 'Most Popular'),
+    contact_for_pricing: copy.contact_for_pricing || (isAfghanistan ? '' : 'Contact for pricing'),
+    call_for_special:
+      copy.call_for_special || (isAfghanistan ? '' : 'Call for special prices'),
+    per_month: monthSuffix,
+    per_year: yearSuffix,
     contactPath: mp('/contact'),
+    currency,
   }
 
-  const monthlyLabel = copy.monthly || 'Monthly'
-  const yearlyLabel = copy.yearly || 'Yearly'
-  const saveLabel = copy.save_2_months || 'Save 2 Months'
+  const monthlyLabel = copy.monthly || (isAfghanistan ? '' : 'Monthly')
+  const yearlyLabel = copy.yearly || (isAfghanistan ? '' : 'Yearly')
+  const saveLabel = copy.save_2_months || (isAfghanistan ? '' : 'Save 2 Months')
   const pricingNote =
     copy.pricing_note ||
-    (market === 'af' ? null : 'All prices are in Pakistani Rupees (PKR). Need a custom plan?')
-  const contactUs = copy.contact_us || 'Contact us'
+    (isAfghanistan
+      ? null
+      : currency
+        ? `All prices are in ${currency}. Need a custom plan?`
+        : null)
+  const contactUs = copy.contact_us || (isAfghanistan ? '' : 'Contact us')
 
   const row1 = plans.slice(0, 3)
   const row2 = plans.slice(3)
@@ -183,33 +253,46 @@ export function PricingSection({ hideHeading = false, staticOnly = false }) {
           </div>
         )}
 
-        <div className={`flex items-center justify-center gap-4 ${hideHeading ? 'mb-8' : 'mt-8'}`}>
+        <div
+          className={`flex flex-wrap items-center justify-center gap-3 sm:gap-4 ${hideHeading ? 'mb-8' : 'mt-8'}`}
+        >
           <span
-            className={`text-sm ${!isYearly ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}
+            className={`shrink-0 whitespace-nowrap text-sm ${
+              !isYearly ? 'font-semibold text-foreground' : 'text-muted-foreground'
+            }`}
           >
             {monthlyLabel}
           </span>
           <button
             type="button"
-            onClick={() => setIsYearly(!isYearly)}
-            className={`relative h-6 w-12 rounded-full transition-colors ${
+            onClick={() => {
+              if (!yearlySelectable) return
+              setIsYearly((v) => !v)
+            }}
+            disabled={!yearlySelectable}
+            aria-disabled={!yearlySelectable}
+            title={yearlySelectable ? yearlyLabel : undefined}
+            className={`relative inline-flex h-7 w-12 shrink-0 items-center overflow-hidden rounded-full p-0.5 transition-colors ${
               isYearly ? 'bg-primary' : 'bg-muted-foreground/30'
-            }`}
-            aria-label={yearlyLabel}
+            } ${!yearlySelectable ? 'cursor-not-allowed opacity-50' : ''}`}
+            aria-label={yearlyLabel || 'billing period'}
+            aria-pressed={isYearly}
           >
             <span
-              className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
-                isYearly ? 'translate-x-6 rtl:-translate-x-6' : 'translate-x-0.5 rtl:-translate-x-0.5'
+              className={`pointer-events-none block h-6 w-6 rounded-full bg-white shadow transition-transform duration-200 ease-out ${
+                isYearly ? 'translate-x-5 rtl:-translate-x-5' : 'translate-x-0'
               }`}
             />
           </button>
           <span
-            className={`text-sm ${isYearly ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}
+            className={`shrink-0 whitespace-nowrap text-sm ${
+              isYearly ? 'font-semibold text-foreground' : 'text-muted-foreground'
+            } ${!yearlySelectable ? 'opacity-60' : ''}`}
           >
             {yearlyLabel}
           </span>
-          {isYearly && saveLabel ? (
-            <MBadge variant="secondary" className="bg-primary/20 text-primary">
+          {isYearly && yearlySelectable && saveLabel ? (
+            <MBadge variant="secondary" className="shrink-0 bg-primary/20 text-primary">
               {saveLabel}
             </MBadge>
           ) : null}
@@ -246,9 +329,11 @@ export function PricingSection({ hideHeading = false, staticOnly = false }) {
         {pricingNote ? (
           <p className="mt-12 text-center text-sm text-muted-foreground">
             {pricingNote}{' '}
-            <Link to={mp('/contact')} className="ms-1 font-medium text-primary hover:underline">
-              {contactUs}
-            </Link>
+            {contactUs ? (
+              <Link to={mp('/contact')} className="ms-1 font-medium text-primary hover:underline">
+                {contactUs}
+              </Link>
+            ) : null}
           </p>
         ) : null}
       </div>

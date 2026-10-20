@@ -1,0 +1,103 @@
+{
+  "pk": {
+    "market_code": "pk",
+    "currency": "PKR",
+    "pricesConfirmed": true,
+    "monthlyEnabled": true,
+    "yearlyEnabled": true,
+    "trialEnabled": true,
+    "trialDays": 14,
+    "trialConfirmed": false,
+    "trialText": "All plans include a 14-day free trial.",
+    "updated_at": "2026-10-20T11:53:53.689Z",
+    "plans": [
+      {
+        "id": "lite",
+        "monthly": "1999",
+        "yearly": "19990",
+        "userLimit": "1",
+        "enabled": true,
+        "sort_order": 1,
+        "defaultName": "Lite Version"
+      },
+      {
+        "id": "professional",
+        "monthly": "3999",
+        "yearly": "39990",
+        "userLimit": "5",
+        "enabled": true,
+        "sort_order": 2,
+        "defaultName": "Professional Version"
+      },
+      {
+        "id": "automation",
+        "monthly": "9999",
+        "yearly": "99990",
+        "userLimit": "5",
+        "enabled": true,
+        "sort_order": 3,
+        "defaultName": "Automation Station Version"
+      },
+      {
+        "id": "multi",
+        "monthly": "call for special prices",
+        "yearly": "",
+        "userLimit": "",
+        "enabled": true,
+        "sort_order": 4,
+        "defaultName": "Multi Station Sites"
+      }
+    ]
+  },
+  "af": {
+    "market_code": "af",
+    "currency": "PKR",
+    "pricesConfirmed": true,
+    "monthlyEnabled": true,
+    "yearlyEnabled": true,
+    "trialEnabled": false,
+    "trialDays": null,
+    "trialConfirmed": false,
+    "trialText": "",
+    "note": "Used by all Afghanistan language versions (English, Dari, Pashto). Shared 4-plan amounts.",
+    "updated_at": "2026-10-20T11:53:53.689Z",
+    "plans": [
+      {
+        "id": "lite",
+        "monthly": "1999",
+        "yearly": "19990",
+        "userLimit": "1",
+        "enabled": true,
+        "sort_order": 1,
+        "defaultName": "Lite Version"
+      },
+      {
+        "id": "professional",
+        "monthly": "3999",
+        "yearly": "39990",
+        "userLimit": "5",
+        "enabled": true,
+        "sort_order": 2,
+        "defaultName": "Professional Version"
+      },
+      {
+        "id": "automation",
+        "monthly": "9999",
+        "yearly": "99990",
+        "userLimit": "5",
+        "enabled": true,
+        "sort_order": 3,
+        "defaultName": "Automation Station Version"
+      },
+      {
+        "id": "multi",
+        "monthly": "call for special prices",
+        "yearly": "",
+        "userLimit": "",
+        "enabled": true,
+        "sort_order": 4,
+        "defaultName": "Multi Station Sites"
+      }
+    ]
+  }
+}

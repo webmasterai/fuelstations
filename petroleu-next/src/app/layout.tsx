@@ -4,6 +4,11 @@ import { AppProviders } from '@/components/AppProviders'
 import { ensureSeedData } from '@/lib/storage/ensureSeed'
 import { SITE_ORIGIN } from '@/config/siteSeo'
 
+/**
+ * Root defaults only. Per-route canonical/title/description come from
+ * `resolveMarketingMetadata` via each marketing page's `generateMetadata`.
+ * Do NOT set alternates.canonical here — it forced the homepage onto every URL.
+ */
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_ORIGIN),
   title: {
@@ -23,13 +28,9 @@ export const metadata: Metadata = {
       'max-video-preview': -1,
     },
   },
-  alternates: {
-    canonical: '/',
-  },
   openGraph: {
     type: 'website',
     siteName: 'Petroleu',
-    url: SITE_ORIGIN,
     locale: 'en_PK',
   },
 }

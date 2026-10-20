@@ -1,3 +1,5 @@
+'use client'
+
 import { Navigate } from 'react-router-dom'
 import { MarketingSeo } from '../../components/marketing/MarketingSeo'
 import { MarketingPageJsonLd } from '../../components/marketing/MarketingJsonLd'

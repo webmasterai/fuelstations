@@ -1,7 +1,6 @@
-'use client'
+import { redirect } from 'next/navigation'
 
-import Page from '@/legacy-pages/marketing/GetStartedPage'
-
-export default function RoutePage() {
-  return <Page />
+/** /get-started is not a content page — send users (and crawlers) to contact. */
+export default function GetStartedRedirect() {
+  redirect('/contact')
 }

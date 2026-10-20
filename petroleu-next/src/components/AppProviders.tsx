@@ -17,13 +17,17 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={client}>
-      <Suspense fallback={null}>
-        <MarketLocaleProvider>
-          <DocumentLocaleEffect />
-          {children}
+      {/*
+        MarketLocaleProvider must NOT sit under Suspense fallback={null}.
+        useSearchParams/suspense previously emptied SSR marketing HTML for crawlers.
+      */}
+      <MarketLocaleProvider>
+        <DocumentLocaleEffect />
+        {children}
+        <Suspense fallback={null}>
           <Toaster position="top-center" />
-        </MarketLocaleProvider>
-      </Suspense>
+        </Suspense>
+      </MarketLocaleProvider>
     </QueryClientProvider>
   )
 }

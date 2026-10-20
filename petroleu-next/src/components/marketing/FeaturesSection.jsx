@@ -73,9 +73,15 @@ export function FeaturesSection({
           {heading.eyebrow && pageSlug === 'home' ? (
             <p className="text-sm font-semibold uppercase tracking-wider text-primary">{heading.eyebrow}</p>
           ) : null}
-          <h2 className="mt-2 text-balance text-3xl font-bold text-foreground sm:text-4xl">
-            {title}
-          </h2>
+          {pageSlug === 'features' ? (
+            <h1 className="mt-2 text-balance text-3xl font-bold text-foreground sm:text-4xl">
+              {title}
+            </h1>
+          ) : (
+            <h2 className="mt-2 text-balance text-3xl font-bold text-foreground sm:text-4xl">
+              {title}
+            </h2>
+          )}
           {subtitle ? (
             <p className="mx-auto mt-4 max-w-2xl text-pretty text-lg text-muted-foreground">
               {subtitle}

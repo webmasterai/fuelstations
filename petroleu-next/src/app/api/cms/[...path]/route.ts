@@ -43,6 +43,13 @@ import {
   scrubEditorialPlaceholders,
 } from '@/lib/cms/editorialPlaceholders'
 import {
+  getMarketPricing,
+  getPublicMarketPricingMeta,
+  getPublicPricingPlans,
+  saveMarketPricing,
+  type MarketPricing,
+} from '@/lib/cms/marketPricing'
+import {
   validateUploadFileName,
   validateUploadBuffer,
   isPathInsideUploadRoot,
@@ -664,7 +671,9 @@ export async function GET(
   }
   if (join === 'logos') return ok(await listSections(market, locale, 'home', 'logo'))
   if (join === 'testimonials') return ok(await listTestimonials(market, locale))
-  if (join === 'pricing') return ok(await listSections(market, locale, 'pricing', 'plan'))
+  // Market-level prices + locale copy (AF EN/Dari/Pashto share `af` amounts).
+  if (join === 'pricing') return ok(await getPublicPricingPlans(market, locale))
+  if (join === 'market-pricing') return ok(await getPublicMarketPricingMeta(market))
   if (join === 'faq' || join === 'faqs') {
     const page = req.nextUrl.searchParams.get('page') || 'home'
     return ok(await listSections(market, locale, page, 'faq'))
@@ -850,7 +859,17 @@ export async function GET(
     return ok(rows[0])
   }
 
-  // Admin GET
+  // Admin GET — market-level pricing (not locale-scoped)
+  if (parts[0] === 'admin' && parts[1] === 'market-pricing') {
+    const user = await requireAdmin(req)
+    if (!user) return fail('Unauthenticated', 401)
+    const marketCode = String(parts[2] || req.nextUrl.searchParams.get('market') || 'pk').trim()
+    if (marketCode !== 'pk' && marketCode !== 'af') return fail('Invalid market', 422)
+    const scope = assertMarketAccess(user, marketCode)
+    if (!scope.ok) return accessDenied(scope)
+    return ok(await getMarketPricing(marketCode))
+  }
+
   if (parts[0] === 'admin') {
     if (parts[1] === 'me') {
       const user = await requireAdmin(req)
@@ -1639,6 +1658,24 @@ export async function PUT(
     const body = await req.json().catch(() => ({}))
     const resource = path[1]
     const id = path[2]
+
+    // PUT /admin/market-pricing/:market — one price book per market (AF shared by all locales)
+    if (resource === 'market-pricing' && id) {
+      const marketCode = String(id).trim()
+      if (marketCode !== 'pk' && marketCode !== 'af') return fail('Invalid market', 422)
+      const scope = assertMarketAccess(admin, marketCode)
+      if (!scope.ok) return accessDenied(scope)
+      const existing = await getMarketPricing(marketCode)
+      const next = {
+        ...existing,
+        ...(body as Partial<MarketPricing>),
+        market_code: marketCode,
+        plans: Array.isArray(body.plans) ? body.plans : existing.plans,
+      } as MarketPricing
+      const saved = await saveMarketPricing(marketCode, next)
+      return ok(saved, 'Market pricing saved')
+    }
+
     const map: Record<string, string> = {
       pages: 'pages',
       sections: 'sections',

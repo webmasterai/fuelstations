@@ -52,6 +52,9 @@ export default function robots(): MetadataRoute.Robots {
       { userAgent: 'ChatGPT-User', allow: '/' },
       { userAgent: 'ClaudeBot', allow: '/' },
       { userAgent: 'Google-Extended', allow: '/' },
+      // Named explicitly (already allowed via *); no policy change.
+      { userAgent: 'OAI-SearchBot', allow: '/' },
+      { userAgent: 'PerplexityBot', allow: '/' },
     ],
     sitemap: `${site}/sitemap.xml`,
     host: site,

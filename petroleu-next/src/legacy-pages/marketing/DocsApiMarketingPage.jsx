@@ -1,3 +1,5 @@
+'use client'
+
 import { Link } from 'react-router-dom'
 import { SiteHeader } from '../../components/marketing/SiteHeader'
 import { SiteFooter } from '../../components/marketing/SiteFooter'

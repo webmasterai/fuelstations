@@ -1,36 +1,54 @@
+'use client'
+
 import { Link } from 'react-router-dom'
 import { ArrowRight, MessageCircle } from 'lucide-react'
 import { SiteHeader } from '../../components/marketing/SiteHeader'
 import { SiteFooter } from '../../components/marketing/SiteFooter'
 import { MarketingSeo } from '../../components/marketing/MarketingSeo'
-import { MarketingPageJsonLd } from '../../components/marketing/MarketingJsonLd'
-import { PricingSection } from '../../components/marketing/PricingSection'
 import {
-  MAccordion,
-  MAccordionItem,
-  MAccordionTrigger,
-  MAccordionContent,
-  MBadge,
-  MButton,
-} from '../../components/marketing/ui'
+  MarketingFaqJsonLd,
+  MarketingPageJsonLd,
+  MarketingPricingOffersJsonLd,
+} from '../../components/marketing/MarketingJsonLd'
+import { PricingSection } from '../../components/marketing/PricingSection'
+import { MBadge, MButton } from '../../components/marketing/ui'
 import { PRICING_FAQS } from '../../content/pricingFaqs'
+import { pkPricingCostFaqAnswer } from '../../config/pricingSource'
 import { websiteContent } from '../../content/websiteContent'
 import { usePageHero } from '../../hooks/usePageHero'
 import { useUiCopy } from '../../hooks/useUiCopy'
 import { useCmsQuery } from '../../hooks/useCmsQuery'
+import { useCmsList } from '../../hooks/useCmsList'
+import { formatMoney } from '../../lib/cms/marketPricingDisplay'
+import { useMarketLocale } from '../../context/MarketLocaleContext'
+import { marketPath } from '../../utils/marketPath'
+
+function buildCostAnswerFromPlans(plans, currency) {
+  const byId = Object.fromEntries((plans || []).map((p) => [p.plan_id || p.id, p]))
+  const lite = byId.lite
+  const pro = byId.professional
+  const auto = byId.automation
+  if (!lite?.price || !pro?.price || !auto?.price) return pkPricingCostFaqAnswer()
+  const cur = currency || 'PKR'
+  return `Petroleu plans start from ${formatMoney(lite.price, cur)}/month for Lite Version, ${formatMoney(pro.price, cur)}/month for Professional Version, and ${formatMoney(auto.price, cur)}/month for Automation Station Version. Multi-station pricing is available on request.`
+}
 
 export default function PricingMarketingPage() {
   const { isAfghanistan, mp, whatsappUrl: afWhatsapp, copy } = useUiCopy()
+  const { routePrefix } = useMarketLocale()
   const hero = usePageHero('pricing', {
     badge: 'Best Pricing',
     title: 'Affordable Petrol Pump Software Pricing Plans',
     subtitle:
       'Choose the right Petroleu plan for nozzle sales, tank stock, credit billing, reports, automation, and mobile monitoring.',
   })
+  const { data: marketMeta } = useCmsQuery(['market-pricing'], '/market-pricing', { staleTime: 30_000 })
+  const { items: planRows } = useCmsList(['pricing-plans'], '/pricing', { fallback: [] })
   const { data: cmsPricingFaqs } = useCmsQuery(['faq', 'pricing'], '/faq', {
     config: { params: { page: 'pricing' } },
   })
-  const pricingFaqs =
+  const costAnswer = buildCostAnswerFromPlans(planRows, marketMeta?.currency)
+  const pricingFaqs = (
     Array.isArray(cmsPricingFaqs) && cmsPricingFaqs.length
       ? cmsPricingFaqs.map((f) => ({
           question: f.question || f.title,
@@ -39,15 +57,37 @@ export default function PricingMarketingPage() {
       : isAfghanistan
         ? []
         : PRICING_FAQS
+  ).map((f) => {
+    const q = String(f.question || '')
+    if (/how much|cost|price/i.test(q) && !isAfghanistan) {
+      return { ...f, answer: costAnswer }
+    }
+    // Replace any stale hardcoded PKR amounts in CMS FAQ answers with live source.
+    if (!isAfghanistan && /\b(1,?999|3,?999|6,?999|9,?999|11,?999)\b/.test(String(f.answer || ''))) {
+      return { ...f, answer: costAnswer }
+    }
+    return f
+  })
 
   const whatsappUrl = isAfghanistan
     ? afWhatsapp
     : `https://wa.me/${websiteContent.brand.whatsappNumber}?text=${encodeURIComponent(websiteContent.brand.whatsappMessage)}`
 
+  const pricingPath = marketPath('/pricing', routePrefix)
+
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <MarketingSeo path="/pricing" />
       <MarketingPageJsonLd path="/pricing" />
+      {!isAfghanistan && pricingFaqs.length > 0 ? <MarketingFaqJsonLd faqs={pricingFaqs} /> : null}
+      {marketMeta?.offersSchemaAllowed ? (
+        <MarketingPricingOffersJsonLd
+          plans={planRows}
+          currency={marketMeta.currency}
+          pagePath={pricingPath}
+          includeYearly={marketMeta.yearlySelectable === true}
+        />
+      ) : null}
       <SiteHeader />
       <main className="flex-1">
         <section className="bg-gradient-to-br from-primary/5 via-background to-accent/5 py-20">
@@ -57,11 +97,10 @@ export default function PricingMarketingPage() {
                 {hero.badge}
               </MBadge>
             ) : null}
-            {hero.title ? (
-              <h1 className="text-balance text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-                {hero.title}
-              </h1>
-            ) : null}
+            <h1 className="text-balance text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
+              {hero.title ||
+                (isAfghanistan ? null : 'Affordable Petrol Pump Software Pricing Plans')}
+            </h1>
             {hero.subtitle ? (
               <p className="mx-auto mt-6 max-w-2xl text-pretty text-lg text-muted-foreground">
                 {hero.subtitle}
@@ -82,15 +121,16 @@ export default function PricingMarketingPage() {
                 </h2>
               </div>
 
-              <div className="mt-12 rounded-2xl border border-border bg-card px-6">
-                <MAccordion>
-                  {pricingFaqs.map((faq, i) => (
-                    <MAccordionItem key={faq.question} value={`pricing-faq-${i}`}>
-                      <MAccordionTrigger>{faq.question}</MAccordionTrigger>
-                      <MAccordionContent>{faq.answer}</MAccordionContent>
-                    </MAccordionItem>
-                  ))}
-                </MAccordion>
+              {/* <details> keeps Q&A in raw HTML for crawlers (accordion unmounted closed answers). */}
+              <div className="mt-12 divide-y divide-border rounded-2xl border border-border bg-card px-6">
+                {pricingFaqs.map((faq) => (
+                  <details key={faq.question} className="group py-2">
+                    <summary className="cursor-pointer list-none py-4 text-left text-base font-medium text-foreground marker:content-none [&::-webkit-details-marker]:hidden">
+                      {faq.question}
+                    </summary>
+                    <p className="pb-4 text-sm leading-relaxed text-muted-foreground">{faq.answer}</p>
+                  </details>
+                ))}
               </div>
             </div>
           </section>

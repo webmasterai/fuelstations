@@ -4,6 +4,7 @@ import { marketPath } from '../utils/marketPath'
 
 /**
  * Locale-aware UI chrome labels from CMS settings (AF) or English defaults (PK).
+ * For Afghanistan: never invent English fallbacks — missing CMS keys stay empty/null.
  */
 export function useUiCopy() {
   const { market, routePrefix, isAfghanistan, locale } = useMarketLocale()
@@ -26,8 +27,12 @@ export function useUiCopy() {
     admin_login: 'Admin Login',
     monthly: 'Monthly',
     yearly: 'Yearly',
+    per_month: '/month',
+    per_year: '/year',
     contact_sales: 'Contact Sales',
     most_popular: 'Most Popular',
+    contact_for_pricing: 'Contact for pricing',
+    call_for_special: 'Call for special prices',
     pricing_note: 'All prices are in Pakistani Rupees (PKR). Need a custom plan?',
     mobile_platforms: 'Available on both Android and iOS',
     ready_to_start: 'Ready to start?',
@@ -40,8 +45,23 @@ export function useUiCopy() {
     contact_us: 'Contact us',
   }
 
+  /** AF: settings only (no English default). PK: settings then English defaults. */
   const af = (key, settingKey) =>
     settings[settingKey] || (isAfghanistan ? null : defaults[key])
+
+  const perMonthFallback = () => {
+    if (settings.ui_per_month) return settings.ui_per_month
+    if (locale === 'fa-AF') return '/ماه'
+    if (locale === 'ps-AF') return '/میاشت'
+    return isAfghanistan ? '/month' : defaults.per_month
+  }
+
+  const perYearFallback = () => {
+    if (settings.ui_per_year) return settings.ui_per_year
+    if (locale === 'fa-AF') return '/سال'
+    if (locale === 'ps-AF') return '/کال'
+    return isAfghanistan ? '/year' : defaults.per_year
+  }
 
   const copy = {
     see_demo: af('see_demo', 'ui_see_demo'),
@@ -58,8 +78,12 @@ export function useUiCopy() {
     admin_login: af('admin_login', 'ui_admin_login'),
     monthly: af('monthly', 'ui_monthly'),
     yearly: af('yearly', 'ui_yearly'),
+    per_month: perMonthFallback(),
+    per_year: perYearFallback(),
     contact_sales: af('contact_sales', 'ui_contact_sales'),
     most_popular: af('most_popular', 'ui_most_popular'),
+    contact_for_pricing: af('contact_for_pricing', 'ui_contact_for_pricing'),
+    call_for_special: af('call_for_special', 'ui_call_for_special'),
     pricing_note: af('pricing_note', 'ui_pricing_note'),
     mobile_platforms: af('mobile_platforms', 'ui_mobile_platforms'),
     ready_to_start: af('ready_to_start', 'ui_ready_to_start'),

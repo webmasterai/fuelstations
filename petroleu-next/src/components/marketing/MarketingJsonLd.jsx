@@ -122,12 +122,8 @@ export function MarketingJsonLd({
         description ||
         'Petrol pump management with nozzle readings, tank dipping, credit billing, shift closing, accounts, and financial reports.',
       provider: { '@id': orgId },
-      offers: {
-        '@type': 'Offer',
-        url: `${origin}${pricingPath === '/' ? '/pricing' : pricingPath}`,
-        priceCurrency: isAfghanistan ? 'AFN' : 'PKR',
-        availability: 'https://schema.org/InStock',
-      },
+      // Point to the pricing page; do not invent Offer price/availability until owner confirms.
+      url: `${origin}${pricingPath === '/' ? '/pricing' : pricingPath}`,
     },
   ]
 
@@ -196,6 +192,63 @@ export function MarketingPageJsonLd({ path }) {
   ]
 
   const payload = { '@context': 'https://schema.org', '@graph': graph }
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(payload) }}
+    />
+  )
+}
+
+function isSchemaPricedAmount(raw) {
+  const price = String(raw || '').trim()
+  if (!price) return false
+  if (/call|contact|special|custom|quote/i.test(price)) return false
+  return /\d/.test(price)
+}
+
+/**
+ * Offer JSON-LD from market-pricing plans. Only call when `offersSchemaAllowed` is true.
+ * Yearly Offers only when `includeYearly` (yearlyEnabled + valid yearly prices).
+ * Never invent availability / priceValidUntil / fake ratings.
+ */
+export function MarketingPricingOffersJsonLd({
+  plans = [],
+  currency = 'PKR',
+  pagePath = '/pricing',
+  includeYearly = false,
+}) {
+  const pageUrl = absoluteUrl(pagePath)
+  const offers = []
+  for (const p of plans || []) {
+    if (isSchemaPricedAmount(p.price)) {
+      offers.push({
+        '@type': 'Offer',
+        name: p.name || p.title,
+        price: String(p.price).replace(/[^\d.]/g, ''),
+        priceCurrency: currency,
+        url: pageUrl,
+      })
+    }
+    if (includeYearly && isSchemaPricedAmount(p.price_yearly)) {
+      offers.push({
+        '@type': 'Offer',
+        name: `${p.name || p.title} (yearly)`,
+        price: String(p.price_yearly).replace(/[^\d.]/g, ''),
+        priceCurrency: currency,
+        url: pageUrl,
+      })
+    }
+  }
+  if (!offers.length || !currency) return null
+  const payload = {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'Petroleu — Fuel Station Management',
+    applicationCategory: 'BusinessApplication',
+    operatingSystem: 'Web, Windows, Linux',
+    offers,
+  }
   return (
     <script
       type="application/ld+json"

@@ -1,3 +1,5 @@
+'use client'
+
 import { SiteHeader } from '../../components/marketing/SiteHeader'
 import { SiteFooter } from '../../components/marketing/SiteFooter'
 import { HeroSection } from '../../components/marketing/HeroSection'

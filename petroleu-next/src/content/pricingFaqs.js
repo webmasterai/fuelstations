@@ -1,8 +1,14 @@
+import { pkPricingCostFaqAnswer } from '../config/pricingSource'
+
+/**
+ * Static PK pricing FAQs. Cost answer is derived from confirmed PK constants /
+ * CMS market-pricing (runtime page prefers CMS FAQ rows, then interpolates).
+ */
 export const PRICING_FAQS = [
   {
     question: 'How much does petrol pump software cost in Pakistan?',
-    answer:
-      'Petroleu plans start from PKR 1,999/month for Lite Version, PKR 3,999/month for Professional Version, and PKR 6,999/month for Automation Station Version. Multi-station pricing is available on request.',
+    answer: pkPricingCostFaqAnswer(),
+    answerFromPricing: true,
   },
   {
     question: 'Can I upgrade my Petroleu plan later?',

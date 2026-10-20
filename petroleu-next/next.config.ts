@@ -60,6 +60,27 @@ const nextConfig: NextConfig = {
         destination: 'https://petroleu.com/:path*',
         permanent: true,
       },
+      // Prefer /privacy-policy (footer canonical); keep query string.
+      {
+        source: '/privacy',
+        destination: '/privacy-policy',
+        permanent: true,
+      },
+      {
+        source: '/af/privacy',
+        destination: '/af/privacy-policy',
+        permanent: true,
+      },
+      {
+        source: '/af/en/privacy',
+        destination: '/af/en/privacy-policy',
+        permanent: true,
+      },
+      {
+        source: '/af/ps/privacy',
+        destination: '/af/ps/privacy-policy',
+        permanent: true,
+      },
     ]
   },
   async headers() {

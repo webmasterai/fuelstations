@@ -1,5 +1,10 @@
+'use client'
+
 import { useMarketLocale } from '../context/MarketLocaleContext'
 import { marketPath } from './marketPath'
+import { stripMarketPrefix as stripPrefix } from '../lib/seo/marketFromPath'
+
+export { stripMarketPrefix } from '../lib/seo/marketFromPath'
 
 /**
  * Resolve the public SEO path for the current market/locale.
@@ -14,27 +19,9 @@ export function useLocalizedSeoPath(logicalPath) {
   return marketPath(logicalPath, routePrefix)
 }
 
-/** Strip market prefix to get the shared logical path (`/af/en/faq` → `/faq`). */
-export function stripMarketPrefix(pathname) {
-  const path = (pathname || '/').replace(/\/+$/, '') || '/'
-  if (path === '/af/ps' || path.startsWith('/af/ps/')) {
-    const rest = path.slice('/af/ps'.length) || '/'
-    return rest.startsWith('/') ? rest : `/${rest}`
-  }
-  if (path === '/af/en' || path.startsWith('/af/en/')) {
-    const rest = path.slice('/af/en'.length) || '/'
-    return rest.startsWith('/') ? rest : `/${rest}`
-  }
-  if (path === '/af' || path.startsWith('/af/')) {
-    const rest = path.slice('/af'.length) || '/'
-    return rest.startsWith('/') ? rest : `/${rest}`
-  }
-  return path
-}
-
 /** Build same-page alternates for hreflang across PK + AF locales. */
 export function hreflangAlternatesForLogicalPath(logicalPath) {
-  const logical = stripMarketPrefix(logicalPath)
+  const logical = stripPrefix(logicalPath)
   const suffix = logical === '/' ? '' : logical
   return [
     { hreflang: 'en-pk', hrefPath: logical === '/' ? '/' : logical },

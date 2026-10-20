@@ -78,12 +78,18 @@ export function useNavigate() {
 
 export function useLocation() {
   const pathname = usePathname() || '/'
-  const searchParams = useSearchParams()
-  const search = searchParams?.toString()
+  // Do NOT call useSearchParams() here. In the App Router it suspends; with
+  // AppProviders' <Suspense fallback={null}> that wiped all marketing SSR HTML
+  // (dehydrated query cache present, visible body empty — crawlers saw ~10 words).
+  // Search is only needed client-side for rare query-string UI.
+  const search =
+    typeof window !== 'undefined' && typeof window.location?.search === 'string'
+      ? window.location.search
+      : ''
   return useMemo(
     () => ({
       pathname,
-      search: search ? `?${search}` : '',
+      search,
       hash: typeof window !== 'undefined' ? window.location.hash : '',
       state: null,
       key: 'default',

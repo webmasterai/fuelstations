@@ -1,3 +1,5 @@
+'use client'
+
 import { Link } from 'react-router-dom'
 import { BookOpen, Code2, ExternalLink, FileText, Globe } from 'lucide-react'
 import { SiteHeader } from '../../components/marketing/SiteHeader'
@@ -69,12 +71,14 @@ export default function DevelopersMarketingPage() {
   })
 
   const title =
-    hero?.heading || hero?.title || (isAfghanistan ? '' : 'Petroleu Developer Resources')
+    hero?.heading ||
+    hero?.title ||
+    (isAfghanistan ? 'Developer Resources' : 'Petroleu Developer Resources')
   const subtitle =
     hero?.subheading ||
     hero?.description ||
     (isAfghanistan
-      ? ''
+      ? 'Integration notes and public resources for Petroleu in Afghanistan.'
       : 'Integration notes, public CMS endpoints, operator documentation, and machine-readable indexes for Petroleu — petrol pump and fuel station management software for Pakistan.')
 
   const privateTitle = settings.ui_docs_private_note || (isAfghanistan ? null : 'Authenticated PMS API')
@@ -96,9 +100,7 @@ export default function DevelopersMarketingPage() {
       <main className="flex-1">
         <section className="bg-gradient-to-br from-primary/5 via-background to-accent/5 py-20">
           <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
-            {title ? (
-              <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl">{title}</h1>
-            ) : null}
+            <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl">{title}</h1>
             {subtitle ? (
               <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">{subtitle}</p>
             ) : null}

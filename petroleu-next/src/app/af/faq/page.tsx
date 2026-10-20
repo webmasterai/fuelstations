@@ -1,7 +1,15 @@
-'use client'
-
+import { MarketingRoute } from '@/components/seo/MarketingRoute'
+import { resolveMarketingMetadata } from '@/lib/seo/resolveMarketingMetadata'
 import Page from '@/legacy-pages/marketing/FaqMarketingPage'
 
-export default function RoutePage() {
-  return <Page />
+export async function generateMetadata() {
+  return resolveMarketingMetadata("/af/faq")
+}
+
+export default async function RoutePage() {
+  return (
+    <MarketingRoute pathname={"/af/faq"}>
+      <Page />
+    </MarketingRoute>
+  )
 }

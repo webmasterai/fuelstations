@@ -22,6 +22,7 @@ export const SAFE_SEED_JSON = [
   'locales.json',
   'media.json',
   'settings.json',
+  'market-pricing.json',
 ] as const
 
 export function isNeverOverwriteJson(fileName: string): boolean {

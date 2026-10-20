@@ -1,3 +1,5 @@
+'use client'
+
 import { MapPin, Phone, Mail, Clock } from 'lucide-react'
 import { SiteHeader } from '../../components/marketing/SiteHeader'
 import { SiteFooter } from '../../components/marketing/SiteFooter'
