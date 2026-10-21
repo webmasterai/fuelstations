@@ -43,6 +43,11 @@ function PricingPlanCard({ plan, isYearly, whatsappUrl, labels }) {
   const mostPopular = plan.badge || labels.most_popular || ''
   const ctaHref = plan.cta_link || null
   const { text: priceText, showPeriod } = resolveDisplayPrice({ ...plan, currency }, labels)
+  // Screenshot layout: custom/multi plans lead with "Call for special prices" as the heading.
+  const specialHeadingOnly =
+    !showPeriod &&
+    !!priceText &&
+    /call for special|special prices|سفارشی|دودیز/i.test(priceText)
 
   return (
     <div className={cardClass}>
@@ -53,21 +58,26 @@ function PricingPlanCard({ plan, isYearly, whatsappUrl, labels }) {
       ) : null}
 
       <div className="text-center">
-        <h3 className="text-xl font-semibold text-foreground">{plan.name}</h3>
-        {plan.description ? (
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{plan.description}</p>
-        ) : null}
-
-        <div className="mt-6">
-          <span className="text-4xl font-bold text-foreground">{priceText}</span>
-          {showPeriod ? (
-            <span className="text-muted-foreground">
-              {plan.price_suffix ||
-                (isYearly ? labels.per_year : labels.per_month) ||
-                ''}
-            </span>
-          ) : null}
-        </div>
+        {specialHeadingOnly ? (
+          <h3 className="text-3xl font-bold text-foreground sm:text-4xl">{priceText}</h3>
+        ) : (
+          <>
+            <h3 className="text-xl font-semibold text-foreground">{plan.name}</h3>
+            {plan.description ? (
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{plan.description}</p>
+            ) : null}
+            <div className="mt-6">
+              <span className="text-4xl font-bold text-foreground">{priceText}</span>
+              {showPeriod ? (
+                <span className="text-muted-foreground">
+                  {plan.price_suffix ||
+                    (isYearly ? labels.per_year : labels.per_month) ||
+                    ''}
+                </span>
+              ) : null}
+            </div>
+          </>
+        )}
       </div>
 
       <ul className="mt-8 space-y-3">

@@ -10,14 +10,14 @@ import { formatMoney } from '../lib/cms/marketPricingDisplay'
 export const PK_CONFIRMED_MONTHLY = {
   lite: '1999',
   professional: '3999',
-  automation: '6999',
+  automation: '9999',
 }
 
 /** @deprecated Use CMS market-pricing. Static fallback for tests/staticOnly only. */
 export const PK_CONFIRMED_YEARLY = {
   lite: '19990',
   professional: '39990',
-  automation: '69990',
+  automation: '99990',
 }
 
 export const PK_PLANS = [
