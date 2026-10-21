@@ -44,7 +44,7 @@ export const marketingPagesSeo = {
   '/pricing': {
     title: 'Petrol Pump Software Price in Pakistan | Petroleu',
     description:
-      'Petroleu pricing: Lite PKR 1,999/mo, Professional PKR 3,999/mo, Automation Station PKR 9,999/mo with ATG & dispenser integration. Book a demo.',
+      'Petroleu pricing: Lite PKR 1,999/mo, Professional PKR 3,999/mo, Automation Station PKR 6,999/mo with ATG & dispenser integration. Book a demo.',
     keywords: `${kw}, petrol pump software price Pakistan`,
   },
   '/about': {

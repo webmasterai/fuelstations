@@ -113,8 +113,8 @@ function defaultPk(): MarketPricing {
       },
       {
         id: 'automation',
-        monthly: '9999',
-        yearly: '99990',
+        monthly: '6999',
+        yearly: '69990',
         userLimit: '5',
         enabled: true,
         sort_order: 3,

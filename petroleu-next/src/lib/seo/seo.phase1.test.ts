@@ -34,18 +34,18 @@ describe('canonicalUrlForPath', () => {
 })
 
 describe('pricing source consistency', () => {
-  it('PK confirmed monthly amounts are 1999/3999/9999', () => {
+  it('PK confirmed monthly amounts are 1999/3999/6999', () => {
     assert.equal(PK_CONFIRMED_MONTHLY.lite, '1999')
     assert.equal(PK_CONFIRMED_MONTHLY.professional, '3999')
-    assert.equal(PK_CONFIRMED_MONTHLY.automation, '9999')
-    assert.equal(PK_PLANS.find((p) => p.id === 'automation')?.monthly, '9999')
+    assert.equal(PK_CONFIRMED_MONTHLY.automation, '6999')
+    assert.equal(PK_PLANS.find((p) => p.id === 'automation')?.monthly, '6999')
   })
   it('FAQ cost answer uses confirmed PK amounts', () => {
     const ans = pkPricingCostFaqAnswer()
     assert.match(ans, /1,999/)
     assert.match(ans, /3,999/)
-    assert.match(ans, /9,999/)
-    assert.doesNotMatch(ans, /6,999|11,999/)
+    assert.match(ans, /6,999/)
+    assert.doesNotMatch(ans, /9,999|11,999/)
     assert.equal(PRICING_FAQS[0].answer, ans)
   })
   it('AF shared book matches approved 4-card amounts (1999/3999/9999)', () => {
@@ -56,10 +56,10 @@ describe('pricing source consistency', () => {
     assert.equal(AF_PLANS.length, 4)
     assert.equal(AF_PLANS.find((p) => p.id === 'lite')?.currency, 'PKR')
   })
-  it('default market store: PK unchanged; AF shared 4-plan book', () => {
+  it('default market store: PK 6999 automation; AF shared 4-plan book', () => {
     const store = defaultMarketPricingStore()
     assert.equal(store.pk.pricesConfirmed, true)
-    assert.equal(store.pk.plans.find((p) => p.id === 'automation')?.monthly, '9999')
+    assert.equal(store.pk.plans.find((p) => p.id === 'automation')?.monthly, '6999')
     assert.equal(store.pk.plans.find((p) => p.id === 'lite')?.monthly, '1999')
     assert.equal(store.pk.yearlyEnabled, true)
     assert.equal(marketHasYearlyPrices(store.pk), true)
