@@ -85,7 +85,32 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     const isDev = process.env.NODE_ENV !== 'production'
-    return [{ source: '/:path*', headers: buildSecurityHeaders(isDev) }]
+    const security = buildSecurityHeaders(isDev)
+    // Fingerprinted static assets: long immutable cache is correct.
+    // HTML/documents must NOT use Next's default s-maxage=31536000 (shared
+    // proxies/Traefik will keep a stale CSR shell for a year after redeploy).
+    if (isDev) {
+      return [{ source: '/:path*', headers: security }]
+    }
+    return [
+      {
+        source: '/_next/static/:path*',
+        headers: [
+          ...security,
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+        ],
+      },
+      {
+        source: '/:path*',
+        headers: [
+          ...security,
+          {
+            key: 'Cache-Control',
+            value: 'private, no-cache, no-store, max-age=0, must-revalidate',
+          },
+        ],
+      },
+    ]
   },
   webpack: (config, { dev }) => {
     config.resolve.alias = {

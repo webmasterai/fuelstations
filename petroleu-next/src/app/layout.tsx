@@ -5,6 +5,13 @@ import { ensureSeedData } from '@/lib/storage/ensureSeed'
 import { SITE_ORIGIN } from '@/config/siteSeo'
 
 /**
+ * Marketing HTML must not be treated as a year-long static CDN object.
+ * CMS-backed pages need fresh SSR; `/_next/static/*` keeps immutable caching.
+ */
+export const dynamic = 'force-dynamic'
+export const revalidate = 0
+
+/**
  * Root defaults only. Per-route canonical/title/description come from
  * `resolveMarketingMetadata` via each marketing page's `generateMetadata`.
  * Do NOT set alternates.canonical here — it forced the homepage onto every URL.
