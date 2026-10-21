@@ -24,10 +24,18 @@ function w(name, data) {
   console.log('wrote', name, Array.isArray(data) ? data.length : '')
 }
 
+/** Confirmed PK monthly source of truth (owner-approved). Overrides stale PMS dump amounts. */
+const MONTHLY_BY_NAME = {
+  'Lite Version': '1999',
+  'Professional Version': '3999',
+  'Automation Station Version': '9999',
+  'Multi Station Sites': 'call for special prices',
+}
+
 const YEARLY_BY_NAME = {
   'Lite Version': '19990',
   'Professional Version': '39990',
-  'Automation Station Version': '69990',
+  'Automation Station Version': '99990',
   'Multi Station Sites': 'call for special prices',
 }
 
@@ -97,8 +105,8 @@ for (const p of plans) {
     link_url: p.cta_link || '/get-started',
     data: {
       name: p.name,
-      price: p.price,
-      price_yearly: p.price_yearly || YEARLY_BY_NAME[p.name] || p.price,
+      price: MONTHLY_BY_NAME[p.name] ?? p.price,
+      price_yearly: YEARLY_BY_NAME[p.name] || p.price_yearly || p.price,
       period: p.period || 'month',
       badge: p.badge,
       is_popular: Boolean(p.is_popular),

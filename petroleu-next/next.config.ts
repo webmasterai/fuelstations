@@ -87,13 +87,28 @@ const nextConfig: NextConfig = {
     const isDev = process.env.NODE_ENV !== 'production'
     return [{ source: '/:path*', headers: buildSecurityHeaders(isDev) }]
   },
-  webpack: (config) => {
+  webpack: (config, { dev }) => {
     config.resolve.alias = {
       ...config.resolve.alias,
       // Explicit alias so Coolify/production npm installs still resolve @/ imports
       // even if tsconfig path mapping is unavailable during the build.
       '@': path.join(process.cwd(), 'src'),
       'react-router-dom': path.join(process.cwd(), 'src/shims/react-router-dom.tsx'),
+    }
+    // Dev: ignore CMS runtime + standalone output so file watching does not stall
+    // after a production build shares the same .next tree.
+    if (dev) {
+      config.watchOptions = {
+        ...config.watchOptions,
+        ignored: [
+          '**/node_modules/**',
+          '**/.git/**',
+          '**/storage/**',
+          '**/storage-seed/**',
+          '**/.next/standalone/**',
+          '**/.next/cache/**',
+        ],
+      }
     }
     return config
   },

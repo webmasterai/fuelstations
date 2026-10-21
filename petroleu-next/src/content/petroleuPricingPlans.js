@@ -28,7 +28,7 @@ export const PETROLEU_PRICING_PLANS = {
     },
     {
       name: 'Automation Station Version',
-      price: '6999',
+      price: '9999',
       currency: 'PKR',
       description: '',
       features: ['Upto 5 user accounts.'],
