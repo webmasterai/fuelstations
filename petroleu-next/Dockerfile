@@ -3,13 +3,13 @@
 # Coolify often injects NODE_ENV=production as a build ARG/ENV into every stage.
 # That makes `npm ci` skip devDependencies (typescript, etc.), which breaks Next's
 # tsconfig path aliases (@/* → legacy-pages). Force a full install for the build.
-FROM node:22-bookworm-slim AS deps
+FROM node:24.22.1-bookworm-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 # Always install devDependencies so `next build` can resolve @/ path aliases.
 RUN npm ci --include=dev
 
-FROM node:22-bookworm-slim AS build
+FROM node:24.22.1-bookworm-slim AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -23,7 +23,7 @@ ENV NEXT_PUBLIC_PMS_APP_URL=$NEXT_PUBLIC_PMS_APP_URL
 ENV NEXT_PUBLIC_DOCUMENTATION_URL=$NEXT_PUBLIC_DOCUMENTATION_URL
 RUN npm run build
 
-FROM node:22-bookworm-slim AS runner
+FROM node:24.22.1-bookworm-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
