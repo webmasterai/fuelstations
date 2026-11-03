@@ -11,6 +11,7 @@ import {
   MarketingPricingOffersJsonLd,
 } from '../../components/marketing/MarketingJsonLd'
 import { PricingSection } from '../../components/marketing/PricingSection'
+import { PricingThemedPage } from '../../components/marketing/pricing/PricingThemedPage'
 import { MBadge, MButton } from '../../components/marketing/ui'
 import { PRICING_FAQS } from '../../content/pricingFaqs'
 import { pkPricingCostFaqAnswer } from '../../config/pricingSource'
@@ -33,7 +34,8 @@ function buildCostAnswerFromPlans(plans, currency) {
   return `Petroleu plans start from ${formatMoney(lite.price, cur)}/month for Lite Version, ${formatMoney(pro.price, cur)}/month for Professional Version, and ${formatMoney(auto.price, cur)}/month for Automation Station Version. Multi-station pricing is available on request.`
 }
 
-export default function PricingMarketingPage() {
+/** Afghanistan (and other non-PK) keeps CMS-driven pricing layout. */
+function AfghanistanPricingPage() {
   const { isAfghanistan, mp, whatsappUrl: afWhatsapp, copy } = useUiCopy()
   const { routePrefix } = useMarketLocale()
   const hero = usePageHero('pricing', {
@@ -62,7 +64,6 @@ export default function PricingMarketingPage() {
     if (/how much|cost|price/i.test(q) && !isAfghanistan) {
       return { ...f, answer: costAnswer }
     }
-    // Replace any stale hardcoded PKR amounts in CMS FAQ answers with live source.
     if (!isAfghanistan && /\b(1,?999|3,?999|6,?999|9,?999|11,?999)\b/.test(String(f.answer || ''))) {
       return { ...f, answer: costAnswer }
     }
@@ -120,8 +121,6 @@ export default function PricingMarketingPage() {
                   Pricing Questions
                 </h2>
               </div>
-
-              {/* <details> keeps Q&A in raw HTML for crawlers (accordion unmounted closed answers). */}
               <div className="mt-12 divide-y divide-border rounded-2xl border border-border bg-card px-6">
                 {pricingFaqs.map((faq) => (
                   <details key={faq.question} className="group py-2">
@@ -152,7 +151,9 @@ export default function PricingMarketingPage() {
                 </p>
               </>
             ) : null}
-            <div className={`flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center sm:justify-center ${isAfghanistan ? '' : 'mt-8'}`}>
+            <div
+              className={`flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center sm:justify-center ${isAfghanistan ? '' : 'mt-8'}`}
+            >
               {whatsappUrl ? (
                 <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="sm:w-auto">
                   <MButton variant="whatsapp" className="h-10 w-full gap-2 px-4 text-sm font-medium sm:w-auto">
@@ -177,4 +178,10 @@ export default function PricingMarketingPage() {
       <SiteFooter />
     </div>
   )
+}
+
+export default function PricingMarketingPage() {
+  const { isAfghanistan } = useMarketLocale()
+  if (isAfghanistan) return <AfghanistanPricingPage />
+  return <PricingThemedPage />
 }

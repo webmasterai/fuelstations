@@ -17,7 +17,7 @@ import {
   isCityLandingSlug,
 } from '@/content/cityLandingContent'
 
-const PRICING_PK_TITLE = 'Petrol Pump Software Price in Pakistan | Petroleu'
+const PRICING_PK_TITLE = 'Petroleu Pricing | Petrol Pump Software Plans in Pakistan'
 const PRICE_IN_TEXT = /(?:rs\.?|pkr|afn|₨|\$|usd)\s?\d|\d[\d,.]*\s?(?:rs\b|pkr|afn|usd|\/\s?(?:mo|month|yr|year))/i
 
 const OG_LOCALE: Record<string, string> = {
@@ -85,14 +85,19 @@ export async function resolveMarketingMetadata(pathname: string): Promise<Metada
       description = ''
     }
     if (market === 'pk') {
-      if (!title) title = PRICING_PK_TITLE
+      // Canonical themed pricing title (overrides stale CMS seo rows).
+      title = PRICING_PK_TITLE
       if (marketOffersSchemaAllowed(mp) || mp.pricesConfirmed) {
         const lite = mp.plans.find((p) => p.id === 'lite')
         const pro = mp.plans.find((p) => p.id === 'professional')
         const auto = mp.plans.find((p) => p.id === 'automation')
         const cur = mp.currency || 'PKR'
-        if (!description && lite?.monthly && pro?.monthly && auto?.monthly) {
-          description = `Petroleu pricing: Lite ${formatMoney(lite.monthly, cur)}/mo, Professional ${formatMoney(pro.monthly, cur)}/mo, Automation Station ${formatMoney(auto.monthly, cur)}/mo with ATG & dispenser integration. Book a demo.`
+        if (lite?.monthly && pro?.monthly && auto?.monthly) {
+          description = `Petroleu petrol pump software plans for Pakistan: Lite ${formatMoney(lite.monthly, cur)}/mo, Professional ${formatMoney(pro.monthly, cur)}/mo, Automation Station ${formatMoney(auto.monthly, cur)}/mo. Guided 30-day pilot, money-back guarantee. Book a demo.`
+        } else if (!description) {
+          description =
+            (marketingPagesSeo as Record<string, { description?: string }>)['/pricing']?.description ||
+            description
         }
       } else if (PRICE_IN_TEXT.test(description)) {
         description = ''
