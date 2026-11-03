@@ -82,7 +82,7 @@ function resolveCtaHref(rawUrl, fallbackPmsPath, routePrefix) {
   return url
 }
 
-export function SiteHeader() {
+export function SiteHeader({ topBarVariant } = {}) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [resourcesOpen, setResourcesOpen] = useState(false)
   const resourcesRef = useRef(null)
@@ -137,10 +137,10 @@ export function SiteHeader() {
   const brandAria = layoutHeader?.title || hd.brand_name || 'Petroleu'
 
   return (
-    <header className="sticky top-0 z-40">
-      <ContactTopBar />
+    <header className="sticky top-0 z-50">
+      <ContactTopBar variant={topBarVariant} />
       <div className="border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80">
-        <div className="container mx-auto flex max-w-7xl min-h-16 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 lg:flex-nowrap lg:py-0">
+        <div className="container mx-auto flex max-w-7xl min-h-16 items-center gap-x-3 px-4 py-2 lg:py-0">
           <Link
             to={marketPath('/', routePrefix)}
             className="flex shrink-0 items-center"
