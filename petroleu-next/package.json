@@ -6,9 +6,9 @@
     "node": "24.22.1"
   },
   "scripts": {
-    "dev": "node init && next dev --turbopack -H 127.0.0.1 -p 3010",
-    "build": "node init && next build",
-    "start": "node init && node scripts/run-standalone.mjs",
+    "dev": "next dev --turbopack -H 127.0.0.1 -p 3010",
+    "build": "next build",
+    "start": "node scripts/run-standalone.mjs",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "test:auth": "tsx --test src/lib/auth/auth.security.test.ts src/lib/auth/roles.security.test.ts src/lib/auth/marketLocaleAccess.security.test.ts src/lib/auth/preview.security.test.ts src/lib/auth/cookieSession.security.test.ts src/lib/media/uploadSecurity.security.test.ts",
