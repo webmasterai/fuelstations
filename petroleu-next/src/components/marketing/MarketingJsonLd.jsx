@@ -81,12 +81,14 @@ export function MarketingJsonLd({
         availableLanguage: ['English', 'Urdu'],
       },
     ]
-    org.address = {
-      '@type': 'PostalAddress',
-      streetAddress: brand.addressPk,
-      addressLocality: 'Karachi',
-      addressRegion: 'Sindh',
-      addressCountry: 'PK',
+    if (brand.addressPk) {
+      org.address = {
+        '@type': 'PostalAddress',
+        streetAddress: brand.addressPk,
+        addressLocality: 'Karachi',
+        addressRegion: 'Sindh',
+        addressCountry: 'PK',
+      }
     }
   } else {
     org.contactPoint = [

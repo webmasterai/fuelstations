@@ -3,8 +3,59 @@ import path from 'path'
 
 const DEFAULT_ROOT = path.join(process.cwd(), 'storage', 'data')
 
-/** Per-file write queue to avoid concurrent corrupt JSON. */
-const writeLocks = new Map<string, Promise<void>>()
+/**
+ * Per-file in-process queue shared across module reloads.
+ * On Windows, `fs.rename(tmp, target)` fails with EPERM if any reader holds
+ * an open handle to `target`. Serializing reads and writes per file in-process
+ * prevents self-inflicted rename collisions while still keeping disk writes atomic.
+ */
+const globalForLocks = globalThis as typeof globalThis & {
+  __petroleuJsonWriteLocks?: Map<string, Promise<void>>
+}
+const writeLocks =
+  globalForLocks.__petroleuJsonWriteLocks ??
+  (globalForLocks.__petroleuJsonWriteLocks = new Map<string, Promise<void>>())
+
+const TRANSIENT_RENAME_CODES = new Set(['EPERM', 'EACCES', 'EBUSY'])
+const RENAME_RETRY_DELAYS_MS = [15, 30, 60, 100, 150, 200, 300, 400]
+
+function makeTempPath(target: string): string {
+  const nonce = Math.random().toString(36).slice(2, 8)
+  return `${target}.${process.pid}.${Date.now()}.${nonce}.tmp`
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+/**
+ * Write payload to a temp file and atomically replace `target`.
+ * Retries transient Windows rename errors (EPERM/EACCES/EBUSY) caused by
+ * external readers or filesystem indexers, and cleans up the temp file on failure.
+ */
+async function atomicWriteFile(target: string, payload: string): Promise<void> {
+  const tmp = makeTempPath(target)
+  await fs.writeFile(tmp, payload, 'utf8')
+  try {
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        await fs.rename(tmp, target)
+        return
+      } catch (err: unknown) {
+        const code = (err as NodeJS.ErrnoException)?.code
+        const canRetry =
+          code !== undefined &&
+          TRANSIENT_RENAME_CODES.has(code) &&
+          attempt < RENAME_RETRY_DELAYS_MS.length
+        if (!canRetry) throw err
+        await sleep(RENAME_RETRY_DELAYS_MS[attempt])
+      }
+    }
+  } catch (err) {
+    await fs.unlink(tmp).catch(() => {})
+    throw err
+  }
+}
 
 export function getDataRoot(): string {
   return process.env.CMS_DATA_DIR || DEFAULT_ROOT
@@ -24,51 +75,49 @@ async function ensureDir(): Promise<void> {
   await fs.mkdir(getDataRoot(), { recursive: true })
 }
 
-async function withWriteLock(target: string, fn: () => Promise<void>): Promise<void> {
+async function withWriteLock<T>(target: string, fn: () => Promise<T>): Promise<T> {
   const prev = writeLocks.get(target) || Promise.resolve()
   let release!: () => void
   const next = new Promise<void>((r) => {
     release = r
   })
-  writeLocks.set(
-    target,
-    prev.then(() => next),
-  )
+  const chain = prev.then(() => next)
+  writeLocks.set(target, chain)
   await prev
   try {
-    await fn()
+    return await fn()
   } finally {
     release()
-    if (writeLocks.get(target) === next) writeLocks.delete(target)
+    if (writeLocks.get(target) === chain) writeLocks.delete(target)
   }
 }
 
-/** Atomic JSON write: temp file then rename. */
+/** Atomic JSON write: temp file then rename (with transient Windows retry). */
 export async function writeJson<T>(name: string, data: T): Promise<void> {
   await ensureDir()
   const target = filePath(name)
   await withWriteLock(target, async () => {
-    const tmp = `${target}.${process.pid}.${Date.now()}.tmp`
     const payload = JSON.stringify(data, null, 2)
-    await fs.writeFile(tmp, payload, 'utf8')
-    await fs.rename(tmp, target)
+    await atomicWriteFile(target, payload)
   })
 }
 
 export async function readJson<T>(name: string, fallback: T): Promise<T> {
   await ensureDir()
   const target = filePath(name)
-  try {
-    const raw = await fs.readFile(target, 'utf8')
-    const trimmed = raw.trim()
-    if (!trimmed) return fallback
-    return JSON.parse(trimmed) as T
-  } catch (err: unknown) {
-    const code = (err as NodeJS.ErrnoException)?.code
-    if (code === 'ENOENT') return fallback
-    if (err instanceof SyntaxError) return fallback
-    throw err
-  }
+  return withWriteLock(target, async () => {
+    try {
+      const raw = await fs.readFile(target, 'utf8')
+      const trimmed = raw.trim()
+      if (!trimmed) return fallback
+      return JSON.parse(trimmed) as T
+    } catch (err: unknown) {
+      const code = (err as NodeJS.ErrnoException)?.code
+      if (code === 'ENOENT') return fallback
+      if (err instanceof SyntaxError) return fallback
+      throw err
+    }
+  })
 }
 
 export async function findAll<T>(name: string): Promise<T[]> {
@@ -115,9 +164,7 @@ export async function createRow<T extends Record<string, unknown> & { id?: numbe
       row.id ?? (rows.reduce((max, r) => Math.max(max, Number((r as { id?: number }).id) || 0), 0) + 1)
     created = { ...row, id: nextId } as T
     rows.push(created)
-    const tmp = `${target}.${process.pid}.${Date.now()}.tmp`
-    await fs.writeFile(tmp, JSON.stringify(rows, null, 2), 'utf8')
-    await fs.rename(tmp, target)
+    await atomicWriteFile(target, JSON.stringify(rows, null, 2))
   })
 
   return created
@@ -153,10 +200,7 @@ export async function updateRow<T extends Record<string, unknown> & { id: number
     }
     rows[idx] = { ...rows[idx], ...patch, id: rows[idx].id }
     updated = rows[idx]
-    const tmp = `${target}.${process.pid}.${Date.now()}.tmp`
-    const payload = JSON.stringify(rows, null, 2)
-    await fs.writeFile(tmp, payload, 'utf8')
-    await fs.rename(tmp, target)
+    await atomicWriteFile(target, JSON.stringify(rows, null, 2))
   })
 
   return updated

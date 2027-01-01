@@ -24,10 +24,10 @@ export const PMS_DEMO_URL = 'https://app.petroleu.com/demo'
 
 /** Pakistan company contact only — never used as AF fallback. */
 export const COMPANY_CONTACT = {
-  phone: '0325 7865000',
-  phone_tel: '+923257865000',
+  phone: '',
+  phone_tel: '',
   email: 'sales@petroleu.com',
-  address: 'Karachi, Pakistan.',
+  address: '',
   facebook_url: 'https://facebook.com/petroleu.com',
   instagram_url: 'https://instagram.com/petroleu.com',
   linkedin_url: 'https://linkedin.com/company/petroleu',

@@ -11,6 +11,7 @@ import { MBadge } from '../../components/marketing/ui'
 import { websiteContent, withBestPrefix } from '../../content/websiteContent'
 import { useCmsQuery } from '../../hooks/useCmsQuery'
 import { useMarketLocale } from '../../context/MarketLocaleContext'
+import { resolveContactEmails, resolveContactPhoneGroups } from '../../utils/contactDetails'
 
 export default function ContactMarketingPage() {
   const { market } = useMarketLocale()
@@ -21,9 +22,24 @@ export default function ContactMarketingPage() {
   })
 
   const settingsMap = settingsRaw && typeof settingsRaw === 'object' ? settingsRaw : {}
-  const primaryEmail = market === 'af' ? (settingsMap.email || settingsMap.contact_email || null) : websiteContent.footer.email
-  const phone = market === 'af' ? (settingsMap.phone || settingsMap.contact_phone || null) : websiteContent.footer.phone
-  const phoneTel = market === 'af' ? (settingsMap.phone_tel || settingsMap.phoneTel || phone) : websiteContent.brand.phoneTel
+  const primaryEmail =
+    market === 'af'
+      ? settingsMap.email || settingsMap.contact_email || settingsMap.primary_email || null
+      : settingsMap.sales_email || settingsMap.contact_email || settingsMap.primary_email || websiteContent.footer.email
+  const phone =
+    market === 'af'
+      ? settingsMap.phone || settingsMap.contact_phone || null
+      : settingsMap.phone || settingsMap.contact_phone || websiteContent.footer.phone
+  const phoneTel =
+    market === 'af'
+      ? settingsMap.phone_tel || settingsMap.phoneTel || phone
+      : settingsMap.phone_tel || settingsMap.phoneTel || websiteContent.brand.phoneTel
+  const contactEmails = resolveContactEmails({ primaryEmail, settings: settingsMap })
+  const { primary: primaryPhoneObj, groups: phoneGroups } = resolveContactPhoneGroups({
+    primaryPhone: phone,
+    primaryPhoneTel: phoneTel,
+    settings: settingsMap,
+  })
   const address =
     settingsMap.address ||
     settingsMap.contact_address ||
@@ -63,43 +79,76 @@ export default function ContactMarketingPage() {
               </p>
 
               <div className="space-y-4">
-                {primaryEmail && (
+                {contactEmails.length > 0 && (
                   <div className="flex items-start gap-3 rounded-xl border border-border bg-card p-4">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-                      <Mail className="h-5 w-5 text-primary" />
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+                      <Mail className="h-5 w-5 text-primary" aria-hidden />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-xs uppercase tracking-wider text-muted-foreground">Email</p>
-                      <a
-                        href={`mailto:${primaryEmail}`}
-                        className="text-sm font-medium text-foreground hover:text-primary"
-                      >
-                        {primaryEmail}
-                      </a>
+                      <div className="mt-1 flex flex-col gap-1">
+                        {contactEmails.map((addr) => (
+                          <a
+                            key={addr}
+                            href={`mailto:${addr}`}
+                            className="break-all text-sm font-medium text-foreground hover:text-primary"
+                            dir="ltr"
+                          >
+                            {addr}
+                          </a>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 )}
-                {phone && (
+                {(primaryPhoneObj || phoneGroups.length > 0) && (
                   <div className="flex items-start gap-3 rounded-xl border border-border bg-card p-4">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-                      <Phone className="h-5 w-5 text-primary" />
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+                      <Phone className="h-5 w-5 text-primary" aria-hidden />
                     </div>
-                    <div>
+                    <div className="min-w-0 flex-1 space-y-3">
                       <p className="text-xs uppercase tracking-wider text-muted-foreground">Phone</p>
-                      <a href={`tel:${phoneTel}`} className="text-sm font-medium text-foreground hover:text-primary">
-                        {phone}
-                      </a>
+                      {primaryPhoneObj && (
+                        <div>
+                          <a
+                            href={`tel:${primaryPhoneObj.tel}`}
+                            className="text-sm font-medium text-foreground hover:text-primary"
+                            dir="ltr"
+                          >
+                            {primaryPhoneObj.display}
+                          </a>
+                        </div>
+                      )}
+                      {phoneGroups.map((group) => (
+                        <div key={group.country}>
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                            {group.country}
+                          </p>
+                          <div className="mt-1 flex flex-col gap-1">
+                            {group.phones.map((p) => (
+                              <a
+                                key={p.tel}
+                                href={`tel:${p.tel}`}
+                                className="text-sm font-medium text-foreground hover:text-primary"
+                                dir="ltr"
+                              >
+                                {p.display}
+                              </a>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 )}
                 {address && (
                   <div className="flex items-start gap-3 rounded-xl border border-border bg-card p-4">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-                      <MapPin className="h-5 w-5 text-primary" />
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+                      <MapPin className="h-5 w-5 text-primary" aria-hidden />
                     </div>
-                    <div>
-                      <p className="text-xs uppercase tracking-wider text-muted-foreground">Address</p>
-                      <span className="text-sm font-medium text-foreground">{address}</span>
+                    <div className="min-w-0">
+                      <p className="text-xs uppercase tracking-wider text-muted-foreground">UK Office</p>
+                      <span className="text-sm font-medium text-foreground break-words">{address}</span>
                     </div>
                   </div>
                 )}

@@ -27,10 +27,10 @@ export const websiteContent = {
     supportEmail: 'support@petroleu.com',
     salesEmail: 'sales@petroleu.com',
     contactEmail: 'sales@petroleu.com',
-    phone: '0325 7865000',
-    phoneTel: '+923257865000',
+    phone: '',
+    phoneTel: '',
     phoneUk: '+44 7446 448889',
-    addressPk: 'Karachi, Pakistan.',
+    addressPk: '',
     whatsappNumber: '923257865000',
     whatsappMessage:
       "Hi! I'm interested in Petroleu petrol pump software. Can you please help me?",
@@ -240,11 +240,11 @@ export const websiteContent = {
 
   footer: {
     description: 'Modern petrol pump software for fuel stations in Pakistan.',
-    phone: '0325 7865000',
-    phoneTel: '+923257865000',
+    phone: '',
+    phoneTel: '',
     email: 'sales@petroleu.com',
     website: 'www.petroleu.com',
-    address: 'Karachi, Pakistan.',
+    address: '',
   },
 
   industries: [

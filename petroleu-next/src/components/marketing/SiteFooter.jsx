@@ -6,6 +6,7 @@ import { PMS_APP_URL, pmsAppHref } from '../../config/pmsApp'
 import { marketPath } from '../../utils/marketPath'
 import { FooterLanguageSwitcher } from './FooterLanguageSwitcher'
 import { unwrapSectionData } from '../../utils/unwrapSectionData'
+import { resolveContactEmails, resolveContactPhoneGroups } from '../../utils/contactDetails'
 
 const FacebookIcon = (props) => (
   <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
@@ -73,9 +74,20 @@ export function SiteFooter() {
   const phoneTel = footerData.phone_tel || s.phone_tel || null
   const email =
     footerData.email || s.sales_email || s.contact_email || s.primary_email || null
+  const contactEmails = resolveContactEmails({ primaryEmail: email, settings: s })
+  const { primary: primaryPhoneObj, groups: phoneGroups } = resolveContactPhoneGroups({
+    primaryPhone: phone,
+    primaryPhoneTel: phoneTel,
+    settings: s,
+  })
   // Never use address_pk on Afghanistan (or any non-PK) pages
   const address =
     footerData.address || s.address || (market === 'pk' ? s.address_pk : null) || null
+  const ukGroup = phoneGroups.find((g) => g.country.toUpperCase() === 'UK')
+  const nonUkPhoneGroups = phoneGroups.filter((g) => g.country.toUpperCase() !== 'UK')
+  const hasContactCol = Boolean(
+    primaryPhoneObj || ukGroup || nonUkPhoneGroups.length > 0 || contactEmails.length > 0 || address,
+  )
   const footerCredit = footerData.footer_credit || s.footer_credit || null
   const copyrightText = formatCopyright(footerData.copyright_text, siteName)
 
@@ -205,44 +217,20 @@ export function SiteFooter() {
 
   return (
     <footer className="border-t border-border bg-card">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-        <div className="grid gap-8 lg:grid-cols-5">
-          <div className="lg:col-span-2">
-            <Link to={mp('/')} className="flex items-center" aria-label={siteName}>
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-10">
+          {/* Column 1: Brand */}
+          <div className="min-w-0">
+            <Link to={mp('/')} className="inline-flex items-center" aria-label={siteName}>
               <img src={logoUrl} alt={logoAlt} className="h-8 w-auto object-contain" />
             </Link>
 
             {description ? (
-              <p className="mt-4 max-w-sm text-sm text-muted-foreground">{description}</p>
+              <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted-foreground">{description}</p>
             ) : null}
 
-            <div className="mt-6 space-y-3">
-              {phone && phoneTel ? (
-                <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                  <Phone className="h-4 w-4" />
-                  <a href={`tel:${phoneTel}`} className="hover:text-foreground transition-colors" dir="ltr">
-                    {phone}
-                  </a>
-                </div>
-              ) : null}
-              {email ? (
-                <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                  <Mail className="h-4 w-4" />
-                  <a href={`mailto:${email}`} className="hover:text-foreground transition-colors" dir="ltr">
-                    {email}
-                  </a>
-                </div>
-              ) : null}
-              {address ? (
-                <div className="flex items-start gap-3 text-sm text-muted-foreground">
-                  <MapPin className="mt-0.5 h-4 w-4" />
-                  <span>{address}</span>
-                </div>
-              ) : null}
-            </div>
-
             {socialList.length > 0 ? (
-              <div className="mt-6 flex gap-4">
+              <div className="mt-5 flex items-center gap-3">
                 {socialList.map((social) => (
                   <a
                     key={social.label}
@@ -259,60 +247,164 @@ export function SiteFooter() {
             ) : null}
           </div>
 
-          {headingProduct && productLinks.length ? (
-            <div>
+          {/* Column 2: Contact details (UK, UAE, Email) */}
+          {hasContactCol ? (
+            <div className="min-w-0 space-y-4">
               <h3 className="text-sm font-semibold uppercase tracking-wider text-foreground">
-                {headingProduct}
+                Contact
               </h3>
-              <ul className="mt-4 space-y-3">
-                {productLinks.map((l) => (
-                  <li key={l.label}>{renderLink(l)}</li>
-                ))}
-              </ul>
+
+              {primaryPhoneObj ? (
+                <div className="flex items-center gap-2.5 text-sm leading-snug text-muted-foreground">
+                  <Phone className="h-4 w-4 shrink-0 text-accent" aria-hidden />
+                  <a href={`tel:${primaryPhoneObj.tel}`} className="transition-colors hover:text-foreground" dir="ltr">
+                    {primaryPhoneObj.display}
+                  </a>
+                </div>
+              ) : null}
+
+              {ukGroup || address ? (
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-foreground/80">
+                    UK
+                  </p>
+                  {address ? (
+                    <div className="flex items-start gap-2.5 text-sm leading-snug text-muted-foreground">
+                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
+                      <span className="break-words">{address}</span>
+                    </div>
+                  ) : null}
+                  {ukGroup
+                    ? ukGroup.phones.map((p) => (
+                        <div key={p.tel} className="flex items-center gap-2.5 text-sm leading-snug text-muted-foreground">
+                          <Phone className="h-4 w-4 shrink-0 text-accent" aria-hidden />
+                          <a
+                            href={`tel:${p.tel}`}
+                            className="transition-colors hover:text-foreground"
+                            dir="ltr"
+                          >
+                            {p.display}
+                          </a>
+                        </div>
+                      ))
+                    : null}
+                </div>
+              ) : null}
+
+              {nonUkPhoneGroups.map((group) => (
+                <div key={group.country} className="space-y-1.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-foreground/80">
+                    {group.country}
+                  </p>
+                  <div className="space-y-1">
+                    {group.phones.map((p) => (
+                      <div key={p.tel} className="flex items-center gap-2.5 text-sm leading-snug text-muted-foreground">
+                        <Phone className="h-4 w-4 shrink-0 text-accent" aria-hidden />
+                        <a
+                          href={`tel:${p.tel}`}
+                          className="transition-colors hover:text-foreground"
+                          dir="ltr"
+                        >
+                          {p.display}
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+
+              {contactEmails.length > 0 ? (
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-foreground/80">
+                    Email
+                  </p>
+                  <div className="space-y-1">
+                    {contactEmails.map((addr) => (
+                      <div key={addr} className="flex items-center gap-2.5 text-sm leading-snug text-muted-foreground">
+                        <Mail className="h-4 w-4 shrink-0 text-accent" aria-hidden />
+                        <a
+                          href={`mailto:${addr}`}
+                          className="break-all transition-colors hover:text-foreground"
+                          dir="ltr"
+                        >
+                          {addr}
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
             </div>
           ) : null}
 
-          {headingResources && resourceLinks.length ? (
-            <div>
-              <h3 className="text-sm font-semibold uppercase tracking-wider text-foreground">
-                {headingResources}
-              </h3>
-              <ul className="mt-4 space-y-3">
-                {resourceLinks.map((l) => (
-                  <li key={l.label}>{renderLink(l)}</li>
-                ))}
-              </ul>
+          {/* Column 3: Product / Resources */}
+          {(headingProduct && productLinks.length) || (headingResources && resourceLinks.length) ? (
+            <div className="min-w-0 space-y-6">
+              {headingProduct && productLinks.length ? (
+                <div>
+                  <h3 className="text-sm font-semibold uppercase tracking-wider text-foreground">
+                    {headingProduct}
+                  </h3>
+                  <ul className="mt-3 space-y-2 leading-snug">
+                    {productLinks.map((l) => (
+                      <li key={l.label}>{renderLink(l)}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+
+              {headingResources && resourceLinks.length ? (
+                <div>
+                  <h3 className="text-sm font-semibold uppercase tracking-wider text-foreground">
+                    {headingResources}
+                  </h3>
+                  <ul className="mt-3 space-y-2 leading-snug">
+                    {resourceLinks.map((l) => (
+                      <li key={l.label}>{renderLink(l)}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
             </div>
           ) : null}
 
-          <div>
-            {headingCompany ? (
-              <h3 className="text-sm font-semibold uppercase tracking-wider text-foreground">
-                {headingCompany}
-              </h3>
+          {/* Column 4: Company / Legal */}
+          <div className="min-w-0 space-y-6">
+            {companyLinks.length > 0 ? (
+              <div>
+                {headingCompany ? (
+                  <h3 className="text-sm font-semibold uppercase tracking-wider text-foreground">
+                    {headingCompany}
+                  </h3>
+                ) : null}
+                <ul className="mt-3 space-y-2 leading-snug">
+                  {companyLinks.map((l) => (
+                    <li key={l.label}>{renderLink(l)}</li>
+                  ))}
+                </ul>
+              </div>
             ) : null}
-            <ul className="mt-4 space-y-3">
-              {companyLinks.map((l) => (
-                <li key={l.label}>{renderLink(l)}</li>
-              ))}
-            </ul>
 
-            {headingLegal ? (
-              <h3 className="mt-8 text-sm font-semibold uppercase tracking-wider text-foreground">
-                {headingLegal}
-              </h3>
+            {legalLinks.length > 0 ? (
+              <div>
+                {headingLegal ? (
+                  <h3 className="text-sm font-semibold uppercase tracking-wider text-foreground">
+                    {headingLegal}
+                  </h3>
+                ) : null}
+                <ul className="mt-3 space-y-2 leading-snug">
+                  {legalLinks.map((l) => (
+                    <li key={l.label}>{renderLink(l)}</li>
+                  ))}
+                </ul>
+              </div>
             ) : null}
-            <ul className="mt-4 space-y-3">
-              {legalLinks.map((l) => (
-                <li key={l.label}>{renderLink(l)}</li>
-              ))}
-            </ul>
           </div>
         </div>
 
-        <div className="mt-12 overflow-visible border-t border-border pt-8">
-          <div className="flex flex-col items-stretch justify-between gap-6 sm:flex-row sm:items-end">
-            <div className="space-y-2">
+        <div className="mt-10 overflow-visible border-t border-border pt-6">
+          <div className="flex flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="space-y-1">
               <p className="text-sm text-muted-foreground">{copyrightText}</p>
               {footerCredit ? <p className="text-sm text-muted-foreground">{footerCredit}</p> : null}
             </div>

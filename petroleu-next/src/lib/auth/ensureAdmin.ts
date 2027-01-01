@@ -30,7 +30,7 @@ export async function ensureDefaultAdmin(): Promise<{
         'CMS_ADMIN_PASSWORD is required to bootstrap the admin user in production. Refusing insecure default credentials.',
       )
     }
-    console.error(message)
+    console.warn(message)
     return { created: false, reason: passwordResult.reason }
   }
 
@@ -44,7 +44,7 @@ export async function ensureDefaultAdmin(): Promise<{
         'CMS_ADMIN_EMAIL is required to bootstrap the admin user in production.',
       )
     }
-    console.error(message)
+    console.warn(message)
     return { created: false, reason }
   }
 

@@ -710,6 +710,8 @@ export default function AdminPagesPage() {
     setSaving(true)
     setError('')
     setMessage('')
+    const savedByIndex = new Map()
+    let currentBlock = null
     try {
       await adminPut(`/pages/${editor.translationId}`, {
         title: editor.title,
@@ -719,10 +721,9 @@ export default function AdminPagesPage() {
       })
 
       const nextBlocks = []
-      for (const block of editor.blocks) {
-        if (!block.id && !publish && !block.title && !block.description && !block.content) {
-          // Skip empty brand-new blocks on draft save
-        }
+      for (let i = 0; i < editor.blocks.length; i += 1) {
+        const block = editor.blocks[i]
+        currentBlock = block
         const payload = {
           market_code: block.market_code || editor.market_code,
           locale_code: block.locale_code || editor.locale_code,
@@ -745,14 +746,17 @@ export default function AdminPagesPage() {
           const row = await adminPost('/sections', { ...payload, status: 'draft' })
           id = row?.id
           if (!id) throw new Error('Failed to create section')
+          if (publish) {
+            await adminPost(`/sections/${id}/publish`)
+          }
         } else {
-          // Always update by stable section id — never by index alone
+          // PUT already persists status='published' and published_at when publishing,
+          // avoiding a redundant second full-file write of sections.json per section.
           await adminPut(`/sections/${id}`, payload)
         }
-        if (publish) {
-          await adminPost(`/sections/${id}/publish`)
-        }
-        nextBlocks.push({ ...block, id, status: publish ? 'published' : 'draft' })
+        const savedBlock = { ...block, id, status: publish ? 'published' : 'draft' }
+        savedByIndex.set(i, savedBlock)
+        nextBlocks.push(savedBlock)
       }
 
       setEditor((prev) =>
@@ -760,13 +764,31 @@ export default function AdminPagesPage() {
       )
       setMessage(
         publish
-          ? 'Published successfully. Changes are now live.'
-          : 'Draft saved. Live website has not changed.',
+          ? `Published successfully (${nextBlocks.length} sections saved). Changes are now live.`
+          : `Draft saved (${nextBlocks.length} sections saved). Live website has not changed.`,
       )
       await load()
     } catch (err) {
-      const msg = err?.response?.data?.message || err?.message || 'Save failed'
-      setError(/axios|status code/i.test(String(msg)) ? 'Unable to save. Please try again.' : msg)
+      if (savedByIndex.size > 0) {
+        setEditor((prev) => {
+          if (!prev) return prev
+          const blocks = prev.blocks.map((b, i) => savedByIndex.get(i) || b)
+          return { ...prev, blocks }
+        })
+      }
+      const rawMsg = err?.response?.data?.message || err?.message || 'Save failed'
+      const cleanMsg = /axios|status code/i.test(String(rawMsg))
+        ? 'Unable to save. Please try again.'
+        : rawMsg
+      if (currentBlock && savedByIndex.size < editor.blocks.length) {
+        const label = sectionLabel(currentBlock)
+        const idSuffix = currentBlock.id ? ` (id ${currentBlock.id})` : ''
+        setError(
+          `Saved ${savedByIndex.size} of ${editor.blocks.length} sections before failing on "${label}"${idSuffix}: ${cleanMsg}`,
+        )
+      } else {
+        setError(cleanMsg)
+      }
     } finally {
       setSaving(false)
     }

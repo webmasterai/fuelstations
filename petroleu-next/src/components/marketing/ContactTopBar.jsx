@@ -48,12 +48,12 @@ export function ContactTopBar({ className, variant } = {}) {
   const hasContacts = Boolean((phone && phoneTel && phoneLabel) || (email && emailLabel))
   if (!announcement && !hasContacts) return null
 
-  const barClass = className || (isPricing ? 'bg-secondary text-foreground' : 'bg-primary text-primary-foreground')
+  const barClass = className || (isPricing ? 'bg-secondary text-secondary-foreground' : 'bg-primary text-primary-foreground')
   const linkClass = isPricing
-    ? 'inline-flex items-center gap-1.5 text-foreground transition-colors hover:text-foreground/80 whitespace-nowrap'
+    ? 'inline-flex items-center gap-1.5 text-secondary-foreground/90 transition-colors hover:text-secondary-foreground whitespace-nowrap'
     : 'inline-flex items-center gap-1.5 text-primary-foreground/90 transition-colors hover:text-primary-foreground whitespace-nowrap'
-  const textClass = isPricing ? 'text-xs font-semibold text-foreground' : 'text-xs font-semibold text-primary-foreground'
-  const iconClass = isPricing ? 'h-3.5 w-3.5 shrink-0 text-foreground' : 'h-3.5 w-3.5 shrink-0 text-primary-foreground'
+  const textClass = isPricing ? 'text-xs font-semibold text-secondary-foreground' : 'text-xs font-semibold text-primary-foreground'
+  const iconClass = isPricing ? 'h-3.5 w-3.5 shrink-0 text-secondary-foreground' : 'h-3.5 w-3.5 shrink-0 text-primary-foreground'
 
   return (
     <div className={barClass}>

@@ -10,10 +10,10 @@ export const LAYOUT_LOGO_URL = '/media/petroleu-logo.png'
 export const LAYOUT_LOGO_ALT = 'Petroleu'
 
 const PK_CONTACT = {
-  phone: '0325 7865000',
-  phone_tel: '+923257865000',
+  phone: '',
+  phone_tel: '',
   email: 'sales@petroleu.com',
-  address: 'Karachi, Pakistan.',
+  address: '',
 }
 
 /** Afghanistan contacts — empty until CMS/settings provide market-specific values. */
