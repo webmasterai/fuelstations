@@ -131,10 +131,10 @@ export function SiteHeader({ topBarVariant } = {}) {
     return marketPath(raw.startsWith('/') ? raw : `/${raw}`, routePrefix)
   })()
 
-  const logoUrl = layoutHeader?.image_url || '/media/petroleu-logo.png'
+  const logoUrl = layoutHeader?.image_url || '/media/fuelstation-logo.png'
   const logoAlt =
-    layoutHeader?.image_alt || layoutHeader?.title || hd.brand_name || 'Petroleu'
-  const brandAria = layoutHeader?.title || hd.brand_name || 'Petroleu'
+    layoutHeader?.image_alt || layoutHeader?.title || hd.brand_name || 'FuelStation'
+  const brandAria = layoutHeader?.title || hd.brand_name || 'FuelStation'
 
   return (
     <header className="sticky top-0 z-50">
@@ -146,7 +146,11 @@ export function SiteHeader({ topBarVariant } = {}) {
             className="flex shrink-0 items-center"
             aria-label={brandAria}
           >
-            <img src={logoUrl} alt={logoAlt} className="h-8 w-auto object-contain" />
+            <img
+              src={logoUrl}
+              alt={logoAlt}
+              className="h-9 w-auto max-w-[180px] object-contain sm:h-10 sm:max-w-[200px] lg:h-11 lg:max-w-none"
+            />
           </Link>
 
           <nav className="hidden min-w-0 flex-1 flex-wrap items-center justify-center gap-x-0.5 gap-y-1 lg:flex xl:gap-x-1">

@@ -19,11 +19,21 @@ export const revalidate = 0
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_ORIGIN),
   title: {
-    default: 'Petroleu — Petrol Pump Software Pakistan | Fuel Station Management',
-    template: '%s | Petroleu',
+    default: 'FuelStation — Petrol Pump Software Pakistan | Fuel Station Management',
+    template: '%s | FuelStation',
   },
   description:
-    'Petroleu: cloud petrol pump management for Pakistan — real-time stock, nozzle sales, dipping, customer credit, payroll & financial reports.',
+    'FuelStation: cloud petrol pump management for Pakistan — real-time stock, nozzle sales, dipping, customer credit, payroll & financial reports.',
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
+  manifest: '/manifest.json',
   robots: {
     index: true,
     follow: true,
@@ -37,7 +47,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: 'website',
-    siteName: 'Petroleu',
+    siteName: 'FuelStation',
     locale: 'en_PK',
   },
 }

@@ -62,7 +62,7 @@ export function resolveEffectiveHeader(market, locale, headerRow, settingsMap = 
   const s = settingsMap || {}
   const pk = isPakistan(market)
 
-  const brand = pick(s.site_name, defaults.brand_name, d.brand_name, headerRow?.title, 'Petroleu')
+  const brand = pick(s.site_name, defaults.brand_name, d.brand_name, headerRow?.title, 'FuelStation')
   const phone = pick(d.phone, s.phone, defaults.phone, pk ? COMPANY_CONTACT.phone : '')
   const phoneTel = pick(
     d.phone_tel,
@@ -120,7 +120,7 @@ export function resolveEffectiveFooter(market, locale, footerRow, settingsMap = 
   const s = settingsMap || {}
   const pk = isPakistan(market)
 
-  const brand = pick(s.site_name, defaults.brand_name, d.brand_name, footerRow?.title, 'Petroleu')
+  const brand = pick(s.site_name, defaults.brand_name, d.brand_name, footerRow?.title, 'FuelStation')
   const description = pick(
     footerRow?.description,
     s.footer_description,

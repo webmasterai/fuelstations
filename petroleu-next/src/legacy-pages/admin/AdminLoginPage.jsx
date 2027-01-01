@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Loader2, Lock } from 'lucide-react'
 import { adminLogin } from '../../services/cmsAdminApi'
+import { LAYOUT_LOGO_ALT, LAYOUT_LOGO_URL } from '../../lib/cms/layoutChromeDefaults'
 
 export default function AdminLoginPage() {
   const navigate = useNavigate()
@@ -41,7 +42,11 @@ export default function AdminLoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#F5F3F0] via-white to-primary/10 px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-8 flex flex-col items-center gap-2">
-          <img src="/petroleu-logo.png" alt="Petroleu" className="h-10 w-auto object-contain" />
+          <img
+            src={LAYOUT_LOGO_URL}
+            alt={LAYOUT_LOGO_ALT}
+            className="h-11 w-auto max-w-[260px] object-contain sm:h-12"
+          />
           <span className="text-sm font-medium tracking-wide text-muted-foreground">Website CMS</span>
         </div>
         <div className="rounded-2xl border border-black/[0.06] bg-white p-6 shadow-[0_16px_40px_rgb(15_23_42/0.08)] sm:p-8">

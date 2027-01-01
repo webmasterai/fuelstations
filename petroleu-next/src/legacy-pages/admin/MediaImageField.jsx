@@ -173,7 +173,7 @@ export default function MediaImageField({
               onChangeUrl(e.target.value)
               if (onChangeMediaId) onChangeMediaId(null)
             }}
-            placeholder="/media/petroleu-logo.png"
+            placeholder="/media/fuelstation-logo.png"
           />
         </label>
       ) : null}

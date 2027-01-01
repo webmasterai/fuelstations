@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { adminGet, adminLogout, clearLegacyClientTokens } from '../../services/cmsAdminApi'
+import { LAYOUT_ICON_URL, LAYOUT_LOGO_ALT, LAYOUT_LOGO_URL } from '../../lib/cms/layoutChromeDefaults'
 import { AdminWorkspaceBar, AdminWorkspaceProvider } from '../../context/AdminWorkspaceContext'
 import AdminErrorBoundary from './AdminErrorBoundary'
 
@@ -141,11 +142,16 @@ export default function AdminLayout({ children }) {
         <div className="border-b border-slate-200 px-4 py-4">
           <div className="flex items-center gap-2.5">
             <img
-              src="/petroleu-logo.png"
-              alt="Petroleu"
-              className="h-8 w-auto max-w-[140px] object-contain object-left"
-              width={140}
+              src={LAYOUT_ICON_URL}
+              alt={LAYOUT_LOGO_ALT}
+              className="h-8 w-8 shrink-0 object-contain md:hidden"
+              width={32}
               height={32}
+            />
+            <img
+              src={LAYOUT_LOGO_URL}
+              alt={LAYOUT_LOGO_ALT}
+              className="hidden h-9 w-auto max-w-[155px] object-contain object-left md:block"
             />
             <div className="text-[10px] font-semibold uppercase tracking-wider text-[#ea580c]">
               Admin

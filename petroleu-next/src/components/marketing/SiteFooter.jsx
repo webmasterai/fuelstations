@@ -61,12 +61,12 @@ export function SiteFooter() {
   )
   const mp = (path) => marketPath(path, routePrefix)
 
-  const logoUrl = layoutFooter?.image_url || '/media/petroleu-logo.png'
+  const logoUrl = layoutFooter?.image_url || '/media/fuelstation-logo.png'
   const logoAlt =
-    layoutFooter?.image_alt || layoutFooter?.title || footerData.brand_name || 'Petroleu'
+    layoutFooter?.image_alt || layoutFooter?.title || footerData.brand_name || 'FuelStation'
 
   const siteName =
-    layoutFooter?.title || footerData.brand_name || s.site_name || 'Petroleu'
+    layoutFooter?.title || footerData.brand_name || s.site_name || 'FuelStation'
   const description =
     layoutFooter?.description || s.footer_description || s.site_tagline || ''
 
@@ -222,7 +222,11 @@ export function SiteFooter() {
           {/* Column 1: Brand */}
           <div className="min-w-0">
             <Link to={mp('/')} className="inline-flex items-center" aria-label={siteName}>
-              <img src={logoUrl} alt={logoAlt} className="h-8 w-auto object-contain" />
+              <img
+                src={logoUrl}
+                alt={logoAlt}
+                className="h-10 w-auto max-w-[210px] object-contain sm:h-11 sm:max-w-[240px]"
+              />
             </Link>
 
             {description ? (

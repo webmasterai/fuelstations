@@ -6,8 +6,9 @@
  * Missing AF contact fields stay empty so materialize/CMS cannot silently leak PK data.
  */
 
-export const LAYOUT_LOGO_URL = '/media/petroleu-logo.png'
-export const LAYOUT_LOGO_ALT = 'Petroleu'
+export const LAYOUT_LOGO_URL = '/media/fuelstation-logo.png'
+export const LAYOUT_ICON_URL = '/media/fuelstation-icon.png'
+export const LAYOUT_LOGO_ALT = 'FuelStation'
 
 const PK_CONTACT = {
   phone: '',
@@ -27,9 +28,9 @@ const AF_CONTACT = {
 /** @type {Record<string, object>} */
 const HEADER_BY_LOCALE = {
   'pk|en-PK': {
-    brand_name: 'Petroleu',
+    brand_name: 'FuelStation',
     top_bar_enabled: true,
-    top_bar_left_text: 'Petroleu — Modern Petrol Pump Software',
+    top_bar_left_text: 'FuelStation — Modern Petrol Pump Software',
     phone_label: 'Phone',
     phone: PK_CONTACT.phone,
     phone_tel: PK_CONTACT.phone_tel,
@@ -45,9 +46,9 @@ const HEADER_BY_LOCALE = {
     resources_label: 'Resources',
   },
   'af|en-AF': {
-    brand_name: 'Petroleu',
+    brand_name: 'FuelStation',
     top_bar_enabled: true,
-    top_bar_left_text: 'Petroleu — Fuel station software for Afghanistan',
+    top_bar_left_text: 'FuelStation — Fuel station software for Afghanistan',
     phone_label: 'Phone',
     phone: AF_CONTACT.phone,
     phone_tel: AF_CONTACT.phone_tel,
@@ -65,7 +66,7 @@ const HEADER_BY_LOCALE = {
   'af|fa-AF': {
     brand_name: 'پترولیو',
     top_bar_enabled: true,
-    top_bar_left_text: 'Petroleu — نرم‌افزار پمپ تیل برای افغانستان',
+    top_bar_left_text: 'FuelStation — نرم‌افزار پمپ تیل برای افغانستان',
     phone_label: 'تلفن',
     phone: AF_CONTACT.phone,
     phone_tel: AF_CONTACT.phone_tel,
@@ -83,7 +84,7 @@ const HEADER_BY_LOCALE = {
   'af|ps-AF': {
     brand_name: 'پترولیو',
     top_bar_enabled: true,
-    top_bar_left_text: 'Petroleu — د افغانستان لپاره د تیل پمپ سافټویر',
+    top_bar_left_text: 'FuelStation — د افغانستان لپاره د تیل پمپ سافټویر',
     phone_label: 'تلیفون',
     phone: AF_CONTACT.phone,
     phone_tel: AF_CONTACT.phone_tel,
@@ -248,11 +249,11 @@ export function defaultFooterDescription(market, locale) {
 }
 
 export function defaultHeaderTitle(market, locale) {
-  return defaultHeaderData(market, locale).brand_name || 'Petroleu'
+  return defaultHeaderData(market, locale).brand_name || 'FuelStation'
 }
 
 export function defaultFooterTitle(market, locale) {
-  return defaultFooterData(market, locale).brand_name || 'Petroleu'
+  return defaultFooterData(market, locale).brand_name || 'FuelStation'
 }
 
 /**

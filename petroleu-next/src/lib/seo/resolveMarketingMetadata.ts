@@ -17,7 +17,7 @@ import {
   isCityLandingSlug,
 } from '@/content/cityLandingContent'
 
-const PRICING_PK_TITLE = 'Petroleu Pricing | Petrol Pump Software Plans in Pakistan'
+const PRICING_PK_TITLE = 'FuelStation Pricing | Petrol Pump Software Plans in Pakistan'
 const PRICE_IN_TEXT = /(?:rs\.?|pkr|afn|₨|\$|usd)\s?\d|\d[\d,.]*\s?(?:rs\b|pkr|afn|usd|\/\s?(?:mo|month|yr|year))/i
 
 const OG_LOCALE: Record<string, string> = {
@@ -93,7 +93,7 @@ export async function resolveMarketingMetadata(pathname: string): Promise<Metada
         const auto = mp.plans.find((p) => p.id === 'automation')
         const cur = mp.currency || 'PKR'
         if (lite?.monthly && pro?.monthly && auto?.monthly) {
-          description = `Petroleu petrol pump software plans for Pakistan: Lite ${formatMoney(lite.monthly, cur)}/mo, Professional ${formatMoney(pro.monthly, cur)}/mo, Automation Station ${formatMoney(auto.monthly, cur)}/mo. Guided 30-day pilot, money-back guarantee. Book a demo.`
+          description = `FuelStation petrol pump software plans for Pakistan: Lite ${formatMoney(lite.monthly, cur)}/mo, Professional ${formatMoney(pro.monthly, cur)}/mo, Automation Station ${formatMoney(auto.monthly, cur)}/mo. Guided 30-day pilot, money-back guarantee. Book a demo.`
         } else if (!description) {
           description =
             (marketingPagesSeo as Record<string, { description?: string }>)['/pricing']?.description ||
@@ -119,10 +119,10 @@ export async function resolveMarketingMetadata(pathname: string): Promise<Metada
         ? (getResourceBySlug(segments[1]) as { title?: string; description?: string; seoTitle?: string; seoDescription?: string } | null)
         : null
     if (post) {
-      title ||= clean(post.seo_title) || (clean(post.title) && `${clean(post.title)} — Petroleu Resources`)
+      title ||= clean(post.seo_title) || (clean(post.title) && `${clean(post.title)} — FuelStation Resources`)
       description ||= clean(post.seo_description) || clean(post.excerpt)
     } else if (staticPost) {
-      title ||= clean(staticPost.seoTitle) || (clean(staticPost.title) && `${clean(staticPost.title)} — Petroleu Resources`)
+      title ||= clean(staticPost.seoTitle) || (clean(staticPost.title) && `${clean(staticPost.title)} — FuelStation Resources`)
       description ||= clean(staticPost.seoDescription) || clean(staticPost.description)
     } else if (!cmsSeo) {
       noindex = true
@@ -148,7 +148,7 @@ export async function resolveMarketingMetadata(pathname: string): Promise<Metada
   // 6) safe fallback
   const fallbackLabel = pathLabel(logical)
   const resolved: Resolved = {
-    title: title || `Petroleu | ${fallbackLabel}`,
+    title: title || `FuelStation | ${fallbackLabel}`,
     description: description || (marketingPagesSeo['/'] as { description: string }).description,
     noindex,
     ogImage: clean(cmsSeo?.og_image) || undefined,
@@ -158,13 +158,13 @@ export async function resolveMarketingMetadata(pathname: string): Promise<Metada
   const ogImage = absoluteUrl(resolved.ogImage || OG_IMAGE_PATH)
 
   return {
-    // `absolute` bypasses the root layout template ('%s | Petroleu') so the brand is never doubled.
+    // `absolute` bypasses the root layout template ('%s | FuelStation') so the brand is never doubled.
     title: { absolute: resolved.title },
     description: resolved.description,
     alternates: { canonical },
     openGraph: {
       type: 'website',
-      siteName: 'Petroleu',
+      siteName: 'FuelStation',
       title: resolved.title,
       description: resolved.description,
       url: canonical,

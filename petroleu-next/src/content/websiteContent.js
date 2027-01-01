@@ -20,7 +20,7 @@ import { toLegacyPricingBuckets } from '../config/pricingSource'
 
 export const websiteContent = {
   brand: {
-    name: 'Petroleu',
+    name: 'FuelStation',
     domain: 'petroleu.com',
     siteUrl: 'https://petroleu.com',
     appUrl: 'https://app.petroleu.com',
