@@ -83,6 +83,7 @@ function main() {
   const mediaPath = path.join(dataDir, 'media.json')
   const sectionsPath = path.join(dataDir, 'sections.json')
   const settingsPath = path.join(dataDir, 'settings.json')
+  const seoPath = path.join(dataDir, 'seo.json')
 
   console.log(`[migrate-fuelstation-branding] CMS_DATA_DIR=${dataDir}`)
   console.log(`[migrate-fuelstation-branding] DRY_RUN=${dryRun}`)
@@ -159,6 +160,27 @@ function main() {
     }
   }
 
+  // 4. seo.json (homepage pk/en-PK title/description/OG only; preserve URLs/paths/canonical)
+  let seo = null
+  let seoDirty = false
+  if (existsSync(seoPath)) {
+    seo = readJsonArray(seoPath)
+    for (const row of seo) {
+      if (row?.market_code === 'pk' && row?.locale_code === 'en-PK' && row?.path === '/') {
+        const before = JSON.stringify(row)
+        for (const k of ['title', 'description', 'og_title', 'og_description']) {
+          if (typeof row[k] === 'string' && /\bPetroleu\b/.test(row[k])) {
+            row[k] = row[k].replace(/\bPetroleu\b/g, BRAND_NAME)
+          }
+        }
+        if (JSON.stringify(row) !== before) {
+          seoDirty = true
+          changes.push(`seo: update pk/en-PK / (id ${row.id}) -> ${row.title}`)
+        }
+      }
+    }
+  }
+
   if (changes.length === 0) {
     console.log('[migrate-fuelstation-branding] Already up to date (0 changes).')
     return
@@ -177,11 +199,13 @@ function main() {
   if (existsSync(mediaPath)) copyFileSync(mediaPath, path.join(backupDir, 'media.json'))
   if (existsSync(sectionsPath)) copyFileSync(sectionsPath, path.join(backupDir, 'sections.json'))
   if (existsSync(settingsPath)) copyFileSync(settingsPath, path.join(backupDir, 'settings.json'))
+  if (existsSync(seoPath)) copyFileSync(seoPath, path.join(backupDir, 'seo.json'))
   console.log(`[migrate-fuelstation-branding] Backup created at ${backupDir}`)
 
   if (changes.some((c) => c.startsWith('media:'))) atomicWrite(mediaPath, media)
   if (sectionsDirty) atomicWrite(sectionsPath, sections)
   if (settingsDirty) atomicWrite(settingsPath, settings)
+  if (seoDirty && seo) atomicWrite(seoPath, seo)
 
   console.log(`[migrate-fuelstation-branding] Applied ${changes.length} change(s) successfully.`)
 }
